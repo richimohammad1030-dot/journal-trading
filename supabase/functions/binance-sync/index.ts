@@ -25,20 +25,49 @@ async function hmac(secret: string, msg: string) {
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-async function bget(path: string, params: Record<string, string | number | undefined> = {}, signed = true, base = FAPI) {
+// Selisih jam server Edge Function vs Binance (ms). Galat -1021 "outside of the recvWindow" muncul sesekali saat
+// jam server bergeser / jaringan lambat (3, 4, 16 Des 2026) -> stempel waktu memakai jam Binance + coba ulang otomatis.
+let clockOffset: number | null = null
+async function syncClock() {
+  try {
+    const a = Date.now()
+    const r = await fetch(`${FAPI}/fapi/v1/time`)
+    const b = Date.now()
+    const j = await r.json()
+    if (j?.serverTime) clockOffset = +j.serverTime - Math.round((a + b) / 2)
+  } catch { /* tetap pakai jam lokal */ }
+}
+
+async function bget(path: string, params: Record<string, string | number | undefined> = {}, signed = true, base = FAPI, attempt = 0): Promise<any> {
+  if (signed && clockOffset === null) await syncClock()
   const q = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null) q.set(k, String(v))
   const headers: Record<string, string> = {}
   if (signed) {
-    q.set('timestamp', String(Date.now())); q.set('recvWindow', '10000')
+    q.set('timestamp', String(Date.now() + (clockOffset ?? 0) - 1000)); q.set('recvWindow', '30000')
     q.set('signature', await hmac(Deno.env.get('BINANCE_API_SECRET')!, q.toString()))
     headers['X-MBX-APIKEY'] = Deno.env.get('BINANCE_API_KEY')!
   }
-  const r = await fetch(`${base}${path}?${q}`, { headers })
+  let r: Response
+  try {
+    r = await fetch(`${base}${path}?${q}`, { headers })
+  } catch (e) {
+    if (attempt < 2) { await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1))); return bget(path, params, signed, base, attempt + 1) }
+    throw e
+  }
   const used = +(r.headers.get('x-mbx-used-weight-1m') || 0)
   if (r.status === 429 || r.status === 418) throw new RateLimited(`Binance rate limit (${r.status})`)
   const body = await r.json().catch(() => null)
-  if (!r.ok) throw new Error(`Binance ${path} ${r.status}: ${body?.msg ?? JSON.stringify(body)}`)
+  if (!r.ok) {
+    // -1021 = stempel waktu di luar recvWindow -> sinkronkan jam lalu ulangi; 5xx/504 = gangguan sesaat -> ulangi
+    const retry = (body?.code === -1021 || r.status >= 500) && attempt < 2
+    if (retry) {
+      if (body?.code === -1021) await syncClock()
+      await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1)))
+      return bget(path, params, signed, base, attempt + 1)
+    }
+    throw new Error(`Binance ${path} ${r.status}: ${body?.msg ?? JSON.stringify(body)}`)
+  }
   if (used > 1900) throw new RateLimited('Bobot API per menit hampir habis')
   return body
 }
@@ -302,7 +331,7 @@ async function run() {
 }
 
 Deno.serve(async (req) => {
-  t0 = Date.now(); current = {}
+  t0 = Date.now(); current = {}; clockOffset = null
   const given = req.headers.get('x-cron-secret') ?? ''
   const { data } = await sb.from('app_secrets').select('value').eq('name', 'binance_cron').maybeSingle()
   if (!data?.value || given !== data.value) return new Response('forbidden', { status: 403 })

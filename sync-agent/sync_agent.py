@@ -14,6 +14,7 @@ import argparse
 import json
 import logging
 import os
+import subprocess
 import sys
 import time
 import tomllib
@@ -113,11 +114,29 @@ def acquire_lock() -> bool:
 
 
 # ---------------------------------------------------------------- Supabase
+def http(method: str, url: str, coba: int = 4, **kw) -> requests.Response:
+    """requests dengan coba ulang untuk gangguan sesaat (jaringan putus, waktu habis, 5xx/429).
+    Hanya untuk permintaan yang aman diulang: login, baca, upsert, update."""
+    for i in range(coba):
+        try:
+            r = requests.request(method, url, **kw)
+            if r.status_code not in (429, 500, 502, 503, 504) or i == coba - 1:
+                return r
+            sebab = str(r.status_code)
+        except (requests.ConnectionError, requests.Timeout) as e:
+            if i == coba - 1:
+                raise
+            sebab = type(e).__name__
+        jeda = 3 * 2 ** i
+        log.warning("Supabase %s: %s, coba lagi %d dtk", method, sebab, jeda)
+        time.sleep(jeda)
+
+
 class Supabase:
     def __init__(self, url: str, key: str, email: str, password: str):
         self.url, self.key = url.rstrip("/"), key
-        r = requests.post(
-            f"{self.url}/auth/v1/token?grant_type=password",
+        r = http(
+            "POST", f"{self.url}/auth/v1/token?grant_type=password",
             headers={"apikey": key, "Content-Type": "application/json"},
             json={"email": email, "password": password}, timeout=30,
         )
@@ -137,8 +156,8 @@ class Supabase:
         for i in range(0, len(rows), 500):
             chunk = rows[i:i + 500]
             prefer = "resolution=merge-duplicates," + ("return=representation" if returning else "return=minimal")
-            r = requests.post(f"{self.url}/rest/v1/{table}?on_conflict={on_conflict}",
-                              headers=self._h(prefer), json=chunk, timeout=60)
+            r = http("POST", f"{self.url}/rest/v1/{table}?on_conflict={on_conflict}",
+                     headers=self._h(prefer), json=chunk, timeout=60)
             if r.status_code >= 300:
                 raise RuntimeError(f"Upsert {table} gagal: {r.status_code} {r.text}")
             if returning:
@@ -146,7 +165,7 @@ class Supabase:
         return out
 
     def select(self, query: str) -> list[dict]:
-        r = requests.get(f"{self.url}/rest/v1/{query}", headers=self._h(), timeout=60)
+        r = http("GET", f"{self.url}/rest/v1/{query}", headers=self._h(), timeout=60)
         if r.status_code >= 300:
             raise RuntimeError(f"Select gagal: {r.status_code} {r.text}")
         return r.json()
@@ -160,7 +179,7 @@ class Supabase:
         return r.json()[0] if returning else None
 
     def patch(self, table: str, match: str, data: dict):
-        r = requests.patch(f"{self.url}/rest/v1/{table}?{match}", headers=self._h("return=minimal"),
+        r = http("PATCH", f"{self.url}/rest/v1/{table}?{match}", headers=self._h("return=minimal"),
                            json=data, timeout=30)
         if r.status_code >= 300:
             raise RuntimeError(f"Update {table} gagal: {r.status_code} {r.text}")
@@ -261,6 +280,23 @@ def price_enrich(mt5, t: dict, spec: SymbolSpec, off: int) -> tuple[dict, list[d
     return extra, rows
 
 
+def hubungkan_mt5(mt5, init_kwargs: dict, coba: int = 4) -> None:
+    """Buka terminal dan login, dengan coba ulang. Kegagalan sesaat yang sering terjadi di mesin cloud: "IPC timeout" (terminal
+    baru dipasang masih memperbarui diri) dan "Authorization failed" (server broker sibuk, biasanya sekitar pergantian hari)."""
+    for i in range(coba):
+        if mt5.initialize(**init_kwargs):
+            return
+        err = mt5.last_error()
+        mt5.shutdown()
+        if i == coba - 1:
+            raise RuntimeError(f"MT5 initialize gagal setelah {coba} percobaan: {err}")
+        jeda = 15 * (i + 1)
+        log.warning("MT5 initialize gagal: %s, coba lagi %d dtk (%d/%d)", err, jeda, i + 1, coba)
+        if os.environ.get("GITHUB_ACTIONS"):   # hanya di cloud: di laptop terminal bisa sedang dipakai trading
+            subprocess.run(["taskkill", "/F", "/IM", "terminal64.exe"], capture_output=True)
+        time.sleep(jeda)
+
+
 def sync_account(mt5, sb: Supabase, acc_cfg: dict, state: dict, full: bool, rechart: bool = False) -> dict:
     login = int(acc_cfg["login"])
     server = acc_cfg["server"]
@@ -271,9 +307,9 @@ def sync_account(mt5, sb: Supabase, acc_cfg: dict, state: dict, full: bool, rech
     init_kwargs = {"login": login, "password": pw, "server": server, "timeout": 60000}
     if acc_cfg.get("terminal_path"):
         init_kwargs["path"] = acc_cfg["terminal_path"]
-    if not mt5.initialize(**init_kwargs):
-        raise RuntimeError(f"MT5 initialize gagal: {mt5.last_error()}")
+    hubungkan_mt5(mt5, init_kwargs)
 
+    run = None
     try:
         st = state.setdefault(f"{login}@{server}", {})
         info = mt5.account_info()
@@ -400,6 +436,14 @@ def sync_account(mt5, sb: Supabase, acc_cfg: dict, state: dict, full: bool, rech
         acc["name"] = acc.get("name") or acc_cfg.get("label")
         log.info("Akun %s: %d deal, %d trade, %d posisi terbuka", login, len(all_deals), len(trades), len(positions))
         return acc
+    except Exception as e:
+        if run:   # jangan tinggalkan catatan "running" selamanya
+            try:
+                sb.patch("sync_runs", f"id=eq.{run['id']}", {
+                    "finished_at": datetime.now(timezone.utc).isoformat(), "status": "error", "message": str(e)[:300]})
+            except Exception:
+                pass
+        raise
     finally:
         mt5.shutdown()
 

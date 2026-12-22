@@ -23,7 +23,7 @@ function Breakdown({ trades, cur }) {
   return (
     <Card title="Performa per kelompok">
       <Chips className="mb-3" value={g} onChange={setG} options={Object.entries(GROUPS).map(([k, v]) => [k, v.label])} />
-      <div className="grid grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.8fr))_minmax(0,1.6fr)] gap-x-2 text-[11px] text-faint font-medium pb-2 border-b border-line">
+      <div className="grid grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.8fr))_minmax(0,1.6fr)] gap-x-2 text-[12px] text-faint font-medium pb-2 border-b border-line">
         <span>{GROUPS[g].label}</span><span className="text-right">Trade</span><span className="text-right">Win</span><span className="text-right">PF</span><span className="text-right">Profit bersih</span>
       </div>
       {rows.map((r) => (
@@ -55,12 +55,12 @@ function HourHeat({ trades, cur }) {
     <Card title="Jam × hari (WIB, jam buka)">
       <div className="overflow-x-auto no-scrollbar">
         <div className="min-w-[560px]">
-          <div className="grid grid-cols-[32px_repeat(24,minmax(0,1fr))] gap-[3px] text-[9.5px] text-faint mb-1">
-            <span />{hours.map((h) => <span key={h} className="text-center num">{h % 3 === 0 ? h : ''}</span>)}
+          <div className="grid grid-cols-[32px_repeat(24,minmax(0,1fr))] gap-[3px] text-[12.5px] text-faint mb-1">
+            <span />{hours.map((h) => <span key={h} className="text-center num text-[11px]">{h % 3 === 0 ? h : ''}</span>)}
           </div>
           {order.map((d) => (
             <div key={d} className="grid grid-cols-[32px_repeat(24,minmax(0,1fr))] gap-[3px] mb-[3px]">
-              <span className="text-[10.5px] text-muted self-center">{DAYS[d]}</span>
+              <span className="text-[12.5px] text-muted self-center">{DAYS[d]}</span>
               {hours.map((h) => {
                 const v = grid.get(`${d}-${h}`)
                 const a = v ? 15 + 60 * Math.min(1, Math.abs(v.pnl) / maxAbs) : 0
@@ -70,7 +70,7 @@ function HourHeat({ trades, cur }) {
           ))}
         </div>
       </div>
-      <div className="text-[11.5px] text-faint mt-2">Kotak makin pekat = profit (hijau) atau rugi (merah) makin besar. Arahkan atau ketuk kotak untuk rinciannya.</div>
+      <div className="text-[12.5px] text-faint mt-2">Kotak makin pekat = profit (hijau) atau rugi (merah) makin besar. Arahkan atau ketuk kotak untuk rinciannya.</div>
     </Card>
   )
 }
@@ -84,17 +84,17 @@ function Distribution({ trades, s, cur }) {
   return (
     <Card title="Distribusi hasil">
       <div className="grid grid-cols-3 gap-2 mb-4 text-center">
-        <div className="rounded-xl bg-raised p-2.5"><div className="text-[11px] text-muted">Menang beruntun</div><div className="num font-semibold text-up">{s.maxWinStreak}</div></div>
-        <div className="rounded-xl bg-raised p-2.5"><div className="text-[11px] text-muted">Kalah beruntun</div><div className="num font-semibold text-down">{s.maxLossStreak}</div></div>
-        <div className="rounded-xl bg-raised p-2.5"><div className="text-[11px] text-muted">Pakai SL</div><div className="num font-semibold">{pct(s.slRate, 0)}</div></div>
+        <div className="rounded-lg bg-raised p-2.5"><div className="text-[12px] text-muted">Menang beruntun</div><div className="num font-semibold text-up">{s.maxWinStreak}</div></div>
+        <div className="rounded-lg bg-raised p-2.5"><div className="text-[12px] text-muted">Kalah beruntun</div><div className="num font-semibold text-down">{s.maxLossStreak}</div></div>
+        <div className="rounded-lg bg-raised p-2.5"><div className="text-[12px] text-muted">Pakai SL</div><div className="num font-semibold">{pct(s.slRate, 0)}</div></div>
       </div>
       {rs.length < 5 ? <div className="text-sm text-muted">Distribusi R muncul setelah ada minimal 5 trade ber-SL.</div> : (
         <div className="flex items-end gap-1.5 h-32">
           {counts.map((c, i) => (
             <div key={i} className="flex-1 flex flex-col items-center gap-1 h-full justify-end">
-              <span className="num text-[10.5px] text-muted">{c || ''}</span>
+              <span className="num text-[12.5px] text-muted">{c || ''}</span>
               <div className="w-full rounded-t-md" style={{ height: `${(c / max) * 100}%`, minHeight: c ? 3 : 0, background: i < 3 ? 'var(--down)' : 'var(--up)', opacity: 0.75 }} />
-              <span className="text-[9.5px] text-faint whitespace-nowrap">{lbl[i]}</span>
+              <span className="text-[12.5px] text-faint whitespace-nowrap">{lbl[i]}</span>
             </div>
           ))}
         </div>
@@ -122,7 +122,7 @@ function Habits({ trades, tags, cur, go }) {
               <span className="flex items-center gap-2.5">
                 <span className={`w-2 h-2 rounded-full ${r.tone === 'down' ? 'bg-down' : r.tone === 'warn' ? 'bg-warn' : 'bg-faint'}`} />
                 <span className="text-[13.5px] font-medium">{r.label}</span>
-                <span className="num text-[11.5px] text-faint">{r.n}× · {pct(r.n / trades.length, 0)}</span>
+                <span className="num text-[12.5px] text-faint">{r.n}× · {pct(r.n / trades.length, 0)}</span>
               </span>
               <span className={`num text-[13px] ${pnlColor(r.net)}`}>{money(r.net, cur, { sign: true })}</span>
             </button>
@@ -147,9 +147,9 @@ export default function AnalyticsPage({ ctx }) {
   if (!trades.length) return <Card><Empty title="Belum ada trade di periode ini" /></Card>
   return (
     <div className="space-y-4">
-      <div className="card p-1 grid grid-cols-4 gap-1">
+      <div role="tablist" className="flex gap-1 border-b border-line overflow-x-auto no-scrollbar">
         {TABS.map(([id, lbl]) => (
-          <button key={id} onClick={() => setTab(id)} className={`rounded-xl py-2 text-[12.5px] sm:text-[13.5px] transition ${tab === id ? 'bg-raised text-ink font-semibold' : 'text-muted hover:text-ink'}`}>{lbl}</button>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={`px-3 md:px-4 pb-2.5 pt-1 text-[14px] whitespace-nowrap border-b-2 -mb-px ${tab === id ? 'border-accent text-ink font-semibold' : 'border-transparent text-muted hover:text-ink'}`}>{lbl}</button>
         ))}
       </div>
       {tab === 'dna' && <DnaPanel trades={trades} tags={tags} dna={dna} />}

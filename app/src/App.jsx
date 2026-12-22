@@ -2,14 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, loadAccounts, loadAllData, accountsToUsd, demoData, demoPublicProfile } from './lib/data'
 import { traderDNA } from './lib/dna'
 import { PERIODS, buildCurve, computeTags, periodMetrics, periodRange, summarize } from './lib/stats'
-import { MARKETS, MARKET_ICON, market as marketOf } from './lib/markets'
-import { ago, money } from './lib/format'
+import { MARKETS, market as marketOf } from './lib/markets'
+import { ago } from './lib/format'
 import { I, Icon } from './components/icons'
-import { Chips, Skeleton, Empty } from './components/ui'
+import { Skeleton, Empty } from './components/ui'
 import TradeDetail from './components/TradeDetail'
 import CommandPalette from './components/CommandPalette'
 import Login from './pages/Login'
-import Overview from './pages/Overview'
+import Overview, { syncTone } from './pages/Overview'
 import CalendarPage from './pages/CalendarPage'
 import TradesPage from './pages/TradesPage'
 import AnalyticsPage from './pages/AnalyticsPage'
@@ -19,8 +19,8 @@ import PublicProfile from './pages/PublicProfile'
 import SetPassword from './pages/SetPassword'
 
 const NAV = [
-  ['ringkasan', 'Dashboard', I.home, Overview, true],
-  ['trade', 'Trade Log', I.list, TradesPage, true],
+  ['ringkasan', 'Ringkasan', I.home, Overview, true],
+  ['trade', 'Trade', I.list, TradesPage, true],
   ['kalender', 'Kalender', I.cal, CalendarPage, false],
   ['analitik', 'Analitik', I.chart, AnalyticsPage, true],
   ['rapor', 'Rapor', I.doc, ReportsPage, false],
@@ -32,38 +32,13 @@ const store = {
 }
 const routeFromHash = () => (location.hash.replace('#/', '') || 'ringkasan')
 
-/** Dropdown kecil di topbar */
-function Dropdown({ icon, label, value, options, onChange, align = 'right' }) {
-  const [open, setOpen] = useState(false)
-  const ref = useRef(null)
-  useEffect(() => {
-    if (!open) return
-    const f = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
-    window.addEventListener('pointerdown', f)
-    return () => window.removeEventListener('pointerdown', f)
-  }, [open])
-  const cur = options.find((o) => o[0] === value)
-  return (
-    <div ref={ref} className="relative">
-      <button onClick={() => setOpen(!open)} className={`card flex items-center gap-2.5 h-11 pl-3.5 pr-3 text-[13.5px] rounded-xl hover:border-accent/40 transition ${open ? 'border-accent/50' : ''}`}>
-        <Icon d={icon} className="w-[18px] h-[18px] text-accent" />
-        <span className="max-w-[160px] truncate">{label || cur?.[1]}</span>
-        <Icon d={I.chev} className={`w-4 h-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div className={`card absolute z-50 mt-2 min-w-[210px] p-1.5 shadow-2xl sheet-in ${align === 'right' ? 'right-0' : 'left-0'}`}>
-          {options.map(([id, l, sub]) => (
-            <button key={id} onClick={() => { onChange(id); setOpen(false) }}
-              className={`w-full text-left px-3 py-2 rounded-lg text-[13px] flex items-center justify-between gap-3 ${id === value ? 'nav-on' : 'text-muted hover:text-ink hover:bg-raised'}`}>
-              <span className="truncate">{l}{sub && <span className="block text-[11px] text-faint">{sub}</span>}</span>
-              {id === value && <span className="text-accent">✓</span>}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
+/** Kotak pilih ringkas: memakai <select> bawaan, jadi di HP muncul pemilih sistem */
+const Pilih = ({ label, value, onChange, options, className = '' }) => (
+  <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className={`pilih ${className}`}>
+    {options.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+  </select>
+)
+const PERIODE = PERIODS.map(([id, l]) => [id, id === 'all' ? 'Semua waktu' : l])
 
 export default function App() {
   const [session, setSession] = useState(undefined)
@@ -208,152 +183,97 @@ export default function App() {
   const Page = cur[3]
   const di = detail ? detail.list.findIndex((x) => x.position_id === detail.t.position_id) : -1
   const account = ctx?.account
-  const syncAge = account?.last_sync_at ? Date.now() - new Date(account.last_sync_at) : Infinity
-  const syncTone = syncAge < 45 * 60e3 ? 'text-up' : syncAge < 6 * 3600e3 ? 'text-warn' : 'text-down'
   const initial = (account?.name || 'T').trim()[0]?.toUpperCase()
-  const navBtn = (on) => `group relative flex items-center gap-3 rounded-xl text-[14px] transition ${collapsed ? 'justify-center h-11 w-11 mx-auto' : 'px-3.5 h-11'} ${on ? 'nav-on font-semibold' : 'text-muted hover:text-ink hover:bg-raised/70'}`
-  const toneOf = (iso) => { const a = iso ? Date.now() - new Date(iso) : Infinity; return a < 45 * 60e3 ? 'text-up' : a < 6 * 3600e3 ? 'text-warn' : 'text-down' }
-  const accOptions = accounts ? [['all', 'Semua akun', `${accounts.length} akun · ${money(accounts.reduce((s, a) => s + (+a.balance || 0), 0), 'USD')}`],
-    ...accounts.map((a) => [a.id, a.name, `${a.broker || ''} · ${money(+a.balance, 'USD')}`])] : []
-  const Tip = ({ children }) => collapsed ? <span className="pointer-events-none absolute left-full ml-3 px-2 py-1 rounded-md bg-raised border border-line text-[12px] text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 transition z-50">{children}</span> : null
+  const accOptions = accounts ? [...(accounts.length > 1 ? [['all', `Semua akun (${accounts.length})`]] : []), ...accounts.map((a) => [a.id, a.name])] : []
+  const accValue = selected ? selected.id : accounts?.length > 1 ? 'all' : accounts?.[0]?.id
+  const pakaiPeriode = cur[4], pakaiPasar = cur[4] || route === 'kalender'
+  const pasarOptions = MARKETS.map(([id, l]) => [id, `${id === 'all' ? 'Semua pasar' : l}${ctx ? ` (${ctx.marketCounts[id] || 0})` : ''}`])
+  const navBtn = (on) => `group relative w-full flex items-center gap-3 rounded-lg text-[14.5px] h-10 ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'nav-on font-semibold' : 'text-muted hover:text-ink hover:bg-raised/60'}`
+  const Tip = ({ children }) => collapsed ? <span className="pointer-events-none absolute left-full ml-2 px-2 py-1 rounded-md bg-raised border border-line text-[12.5px] text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 z-50">{children}</span> : null
 
   return (
-    <div className={`min-h-dvh transition-[padding] duration-300 ${collapsed ? 'md:pl-[76px]' : 'md:pl-64'}`}>
-      {/* Sidebar desktop */}
-      <aside className={`no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-surface/80 backdrop-blur-xl py-5 transition-[width] duration-300 ${collapsed ? 'w-[76px] px-2' : 'w-64 px-4'}`}>
-        <div className={`flex items-center mb-7 ${collapsed ? 'flex-col gap-3' : 'gap-3 px-1'}`}>
-          <img src="icon.svg" className="w-10 h-10 drop-shadow-[0_0_12px_rgb(var(--glow)/.45)]" alt="" />
-          {!collapsed && <div className="min-w-0 flex-1"><div className="font-bold tracking-wide leading-tight">JURNAL</div><div className="text-[11.5px] text-muted">{demo ? 'Mode demo' : 'Trading Journal'}</div></div>}
-          <button onClick={() => setCollapsed(!collapsed)} className="w-8 h-8 rounded-lg border border-line text-muted hover:text-ink hover:border-accent/40 grid place-items-center transition" aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}>
-            <Icon d={I.collapse} className={`w-4 h-4 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
-          </button>
+    <div className={`geser min-h-dvh ${collapsed ? 'md:pl-[68px]' : 'md:pl-[212px]'}`}>
+      {/* Menu samping (layar lebar) */}
+      <aside className={`no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-bg py-4 ${collapsed ? 'w-[68px] px-3' : 'w-[212px] px-3'}`}>
+        <div className={`flex items-center mb-6 h-10 ${collapsed ? 'justify-center' : 'gap-2.5 px-1.5'}`}>
+          <img src="icon.svg" className="w-8 h-8 rounded-lg" alt="" />
+          {!collapsed && <div className="min-w-0"><div className="font-bold leading-tight text-[16px]" style={{ fontStretch: '110%' }}>Jurnal</div>{demo && <div className="text-[12px] text-warn">Data contoh</div>}</div>}
         </div>
-        <nav className="space-y-1">
+        <nav aria-label="Halaman" className="space-y-0.5">
           {NAV.map(([id, label, icon]) => (
-            <button key={id} onClick={() => go(id)} className={navBtn(route === id)}>
-              <Icon d={icon} className="w-5 h-5 shrink-0" />{!collapsed && label}<Tip>{label}</Tip>
+            <button key={id} onClick={() => go(id)} aria-current={route === id ? 'page' : undefined} className={navBtn(route === id)}>
+              <Icon d={icon} className={`w-5 h-5 shrink-0 ${route === id ? 'text-accent' : ''}`} />{!collapsed && label}<Tip>{label}</Tip>
             </button>
           ))}
         </nav>
-        {!collapsed && <div className="mt-6 mb-2 px-3 text-[11px] font-semibold tracking-[.14em] text-faint">PASAR</div>}
-        {collapsed && <div className="my-4 mx-3 border-t border-line" />}
-        <nav className="space-y-1">
-          {MARKETS.map(([id, label]) => (
-            <button key={id} onClick={() => setMarket(id)} className={navBtn(mkt === id)}>
-              <Icon d={MARKET_ICON[id]} className="w-5 h-5 shrink-0" />
-              {!collapsed && <><span className="flex-1 text-left">{id === 'all' ? 'Semua Pasar' : label}</span>
-                {ctx && <span className="num text-[11px] text-faint">{ctx.marketCounts[id] || 0}</span>}</>}
-              <Tip>{label}</Tip>
-            </button>
-          ))}
-        </nav>
-        {accounts?.length > 0 && <>
-          {!collapsed && <div className="mt-6 mb-2 px-3 text-[11px] font-semibold tracking-[.14em] text-faint">AKUN TERTAUT</div>}
-          {collapsed && <div className="my-4 mx-3 border-t border-line" />}
-          <nav className="space-y-1 overflow-y-auto scroll-thin min-h-0">
-            {[{ id: 'all', name: 'Semua akun', last_sync_at: null }, ...accounts].map((a) => (
-              <button key={a.id} onClick={() => setAccountId(a.id)} className={navBtn(accountId === a.id || (a.id === 'all' && !selected))}>
-                {a.id === 'all' ? <Icon d={I.wallet} className="w-5 h-5 shrink-0" />
-                  : <span className="w-5 h-5 shrink-0 grid place-items-center"><span className={`w-2 h-2 rounded-full bg-current ${toneOf(a.last_sync_at)}`} /></span>}
-                {!collapsed && <><span className="flex-1 min-w-0 text-left truncate">{a.name}</span>
-                  {a.id !== 'all' && <span className="num text-[11px] text-faint">{money(+a.balance, 'USD', { compact: true })}</span>}</>}
-                <Tip>{a.name}</Tip>
-              </button>
-            ))}
-          </nav>
-        </>}
-
-        <div className="mt-auto space-y-2">
-          {!collapsed && account && (
-            <div className="card p-3.5">
-              <div className="flex items-center gap-2 text-[12.5px] font-semibold">
-                <span className={`pulse-dot w-2 h-2 rounded-full bg-current ${syncTone}`} />Sync otomatis
-              </div>
-              <div className="text-[11.5px] text-muted mt-1">{selected ? `Terakhir ${ago(account.last_sync_at)}` : `Akun paling lama: ${ago(account.last_sync_at)}`} · tiap 15 menit dari cloud</div>
-              {!demo && <button onClick={reload} className="mt-2.5 w-full h-8 rounded-lg nav-on text-[12px] font-semibold flex items-center justify-center gap-2">
-                <Icon d={I.refresh} className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />Muat ulang data
-              </button>}
+        <div className="mt-auto space-y-0.5">
+          {account && !collapsed && (
+            <div className="px-3 pb-3 text-[12.5px] leading-snug text-muted">
+              <span className="flex items-center gap-2 text-ink"><span className={`w-2 h-2 rounded-full shrink-0 ${syncTone(account.last_sync_at)}`} />Sinkron {ago(account.last_sync_at)}</span>
+              <span className="text-faint block mt-0.5">Otomatis tiap 15 menit</span>
             </div>
           )}
-          <button onClick={() => go('akun')} className={navBtn(route === 'akun')}>
-            <Icon d={I.user} className="w-5 h-5 shrink-0" />
-            {!collapsed && <span className="min-w-0 text-left"><span className="block">Akun & pengaturan</span></span>}
-            <Tip>Akun</Tip>
-          </button>
+          <button onClick={() => go('akun')} aria-current={route === 'akun' ? 'page' : undefined} className={navBtn(route === 'akun')}><Icon d={I.user} className="w-5 h-5 shrink-0" />{!collapsed && 'Akun'}<Tip>Akun dan pengaturan</Tip></button>
+          <button onClick={() => setCollapsed(!collapsed)} className={navBtn(false)} aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}><Icon d={I.collapse} className={`w-5 h-5 shrink-0 ${collapsed ? 'rotate-180' : ''}`} />{!collapsed && 'Ciutkan'}</button>
         </div>
       </aside>
 
-      {/* Topbar desktop */}
-      <div className="no-print hidden md:block sticky top-0 z-30 bg-bg/70 backdrop-blur-xl border-b border-line">
-        <div className="max-w-[1500px] mx-auto px-6 h-[72px] flex items-center gap-3">
-          <button onClick={() => setPalette(true)} className="card flex-1 max-w-[460px] h-11 rounded-xl flex items-center gap-3 px-4 text-[13.5px] text-faint hover:text-muted hover:border-accent/40 transition">
-            <Icon d={I.search} className="w-[18px] h-[18px]" />Cari trade, pair, tiket, atau halaman…
-            <span className="ml-auto text-[11px] border border-line rounded-md px-1.5 py-0.5">Ctrl K</span>
-          </button>
-          <div className="ml-auto flex items-center gap-2.5">
-            {cur[4] && <Dropdown icon={I.cal} value={period} options={PERIODS} onChange={changePeriod} />}
-            {accounts?.length > 0 && (
-              <Dropdown icon={I.wallet} value={selected ? selected.id : 'all'} onChange={setAccountId}
-                label={account ? account.name : 'Akun'} options={accOptions} />
-            )}
-            {!demo && account && <button onClick={reload} className="card w-11 h-11 rounded-xl grid place-items-center text-muted hover:text-ink transition" aria-label="Muat ulang" title={`Sync terakhir ${ago(account.last_sync_at)}`}>
-              <Icon d={I.refresh} className={`w-[18px] h-[18px] ${refreshing ? 'animate-spin' : ''}`} />
-            </button>}
-            <button onClick={() => go('akun')} className="w-11 h-11 rounded-full grid place-items-center font-semibold text-[15px] bg-gradient-to-br from-raised to-surface border border-line hover:border-accent/50 transition" aria-label="Akun">{initial}</button>
-          </div>
+      {/* Bilah atas (layar lebar): judul, lalu satu baris penyaring untuk seluruh halaman */}
+      <div className="no-print hidden md:block sticky top-0 z-30 bg-bg border-b border-line">
+        <div className="max-w-[1440px] mx-auto px-6 h-16 flex items-center gap-2.5">
+          <h1 className="text-[19px] font-bold mr-auto" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
+          {pakaiPasar && <div className="seg hidden lg:inline-flex" role="group" aria-label="Pasar">{MARKETS.map(([id, l]) => <button key={id} data-on={mkt === id} disabled={id !== 'all' && ctx && !ctx.marketCounts[id]} onClick={() => setMarket(id)}>{id === 'all' ? 'Semua' : l}</button>)}</div>}
+          {pakaiPasar && <Pilih className="lg:hidden" label="Pasar" value={mkt} onChange={setMarket} options={pasarOptions} />}
+          {pakaiPeriode && <Pilih label="Periode" value={period} onChange={changePeriod} options={PERIODE} />}
+          {accounts?.length > 1 && <Pilih className="max-w-[210px]" label="Akun" value={accValue} onChange={setAccountId} options={accOptions} />}
+          <button onClick={() => setPalette(true)} className="chip h-[38px] !px-2.5 flex items-center gap-2" aria-label="Cari trade atau halaman" title="Cari (Ctrl K)"><Icon d={I.search} className="w-[18px] h-[18px]" /><span className="hidden xl:inline text-[12.5px]">Ctrl K</span></button>
+          {!demo && account && <button onClick={reload} className="chip h-[38px] !px-2.5" aria-label="Muat ulang" title={`Sinkron terakhir ${ago(account.last_sync_at)}`}><Icon d={I.refresh} className={`w-[18px] h-[18px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
         </div>
       </div>
 
-      {/* Judul halaman (ikut tergulir di HP) */}
-      <div className="no-print px-4 pt-5 safe-t md:hidden">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <img src="icon.svg" className="w-8 h-8 drop-shadow-[0_0_10px_rgb(var(--glow)/.45)]" alt="" />
-            <div className="min-w-0">
-              <h1 className="text-[20px] font-bold leading-tight">{cur[1]}</h1>
-              {account && <div className="text-[11.5px] text-faint truncate flex items-center gap-1.5"><span className={`w-1.5 h-1.5 rounded-full bg-current ${syncTone}`} />{account.name} · sync {ago(account.last_sync_at)}</div>}
-            </div>
-          </div>
-          <div className="flex items-center gap-1">
-            <button onClick={() => setPalette(true)} className="w-9 h-9 rounded-full text-muted hover:bg-raised grid place-items-center" aria-label="Cari"><Icon d={I.search} className="w-5 h-5" /></button>
-            {!demo && account && <button onClick={reload} className="w-9 h-9 rounded-full hover:bg-raised text-muted grid place-items-center" aria-label="Muat ulang"><Icon d={I.refresh} className={`w-5 h-5 ${refreshing ? 'animate-spin' : ''}`} /></button>}
-            <button onClick={() => go('akun')} className={`w-9 h-9 rounded-full grid place-items-center text-[13px] font-semibold border ${route === 'akun' ? 'border-accent/60 text-ink' : 'border-line text-muted'}`} aria-label="Akun dan pengaturan">{initial}</button>
-          </div>
+      {/* Kepala HP (ikut tergulir) */}
+      <div className="no-print px-4 safe-t md:hidden flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold leading-tight" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
+          {account && <div className="text-[13px] text-muted flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full shrink-0 ${syncTone(account.last_sync_at)}`} />Sinkron {ago(account.last_sync_at)}{demo && ', data contoh'}</div>}
+        </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button onClick={() => setPalette(true)} className="w-11 h-11 rounded-lg text-muted active:bg-raised grid place-items-center" aria-label="Cari"><Icon d={I.search} className="w-[22px] h-[22px]" /></button>
+          {!demo && account && <button onClick={reload} className="w-11 h-11 rounded-lg active:bg-raised text-muted grid place-items-center" aria-label="Muat ulang"><Icon d={I.refresh} className={`w-[22px] h-[22px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
+          <button onClick={() => go('akun')} className={`w-9 h-9 rounded-lg grid place-items-center text-[14px] font-semibold border ${route === 'akun' ? 'border-accent text-ink' : 'border-line text-muted'}`} aria-label="Akun dan pengaturan">{initial}</button>
         </div>
       </div>
 
-      <header className="no-print md:hidden sticky top-0 z-30 bg-bg/85 backdrop-blur-xl border-b border-line">
-        {/* Tab menu HP: di atas, bebas dari lencana Netlify di pojok bawah */}
-        <nav className="relative px-2 pt-2">
+      <header className="no-print md:hidden sticky top-0 z-30 bg-bg border-b border-line">
+        <nav aria-label="Halaman" className="px-2 pt-2">
           <div className="grid grid-cols-5 relative">
-            <span aria-hidden className="absolute bottom-0 h-[3px] rounded-full bg-accent shadow-[0_0_10px_rgb(var(--glow)/.8)] transition-transform duration-300 ease-out"
+            <span aria-hidden className="absolute bottom-0 h-[3px] bg-accent transition-transform duration-200 ease-out"
               style={{ width: '20%', transform: `translateX(${Math.max(0, NAV.findIndex((n) => n[0] === route)) * 100}%)`, opacity: route === 'akun' ? 0 : 1 }} />
             {NAV.map(([id, label, icon]) => (
-              <button key={id} onClick={() => go(id)} className={`flex flex-col items-center gap-0.5 pt-1 pb-2 text-[10.5px] transition-colors ${route === id ? 'text-ink font-semibold' : 'text-faint'}`}>
-                <Icon d={icon} className={`w-[21px] h-[21px] transition-transform duration-300 ${route === id ? 'scale-110 text-accent' : ''}`} />{label}
+              <button key={id} onClick={() => go(id)} aria-current={route === id ? 'page' : undefined} className={`flex flex-col items-center gap-1 pt-1.5 pb-2.5 text-[12px] ${route === id ? 'text-ink font-semibold' : 'text-muted'}`}>
+                <Icon d={icon} className={`w-[22px] h-[22px] ${route === id ? 'text-accent' : ''}`} />{label}
               </button>
             ))}
           </div>
         </nav>
-        {(cur[4] || route === 'kalender') && (
-          <div className="px-4 pb-2.5 pt-2 space-y-2">
-            {accounts?.length > 1 && <Chips value={selected ? selected.id : 'all'} onChange={setAccountId} options={accOptions.map(([id, l]) => [id, l])} />}
-            {cur[4] && <Chips value={period} onChange={changePeriod} options={PERIODS} />}
-            <Chips value={mkt} onChange={setMarket} options={MARKETS.map(([id, l]) => [id, `${l}${ctx ? ` · ${ctx.marketCounts[id] || 0}` : ''}`])} />
-          </div>
-        )}
       </header>
+      {pakaiPasar && (
+        <div className="no-print md:hidden grid grid-flow-col auto-cols-fr gap-2 px-4 pt-3">
+          {pakaiPeriode && <Pilih className="flex-1" label="Periode" value={period} onChange={changePeriod} options={PERIODE} />}
+          <Pilih className="flex-1" label="Pasar" value={mkt} onChange={setMarket} options={MARKETS.map(([id, l]) => [id, id === 'all' ? 'Semua pasar' : l])} />
+          {accounts?.length > 1 && <Pilih className="flex-1" label="Akun" value={accValue} onChange={setAccountId} options={accOptions.map(([id, l]) => [id, id === 'all' ? 'Semua akun' : l])} />}
+        </div>
+      )}
 
-      <main key={route} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={`max-w-[1500px] mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 page-in-${slideDir}`}>
-        {route !== 'ringkasan' && <h1 className="hidden md:block text-[26px] font-bold tracking-tight mb-4 fade-up">{cur[1]}</h1>}
-        {err && <div className="card p-4 mb-4 text-sm text-down">Gagal memuat data: {err}</div>}
+      <main key={route} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={`max-w-[1440px] mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 ${slideDir === 'none' ? '' : `page-in-${slideDir}`}`}>
+        {err && <div className="card p-4 mb-4 text-sm text-down">Data tidak bisa dimuat ({err}). Periksa koneksi lalu <button className="underline" onClick={() => load()}>muat ulang</button>.</div>}
         {accounts && accounts.length === 0 ? (
           <div className="card"><Empty title="Belum ada akun tersambung">Jalankan sync (lihat panduan). Setelah sync pertama selesai, akun dan riwayat trade muncul di sini otomatis.</Empty>
             <div className="text-center pb-6"><button onClick={signOut} className="text-sm text-muted underline">Keluar</button></div></div>
         ) : !ctx ? (
           <div className="space-y-4">
-            <Skeleton className="h-16" />
-            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">{Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-32" />)}</div>
+            <Skeleton className="h-36 max-w-[560px]" />
+            <Skeleton className="h-24" />
             <div className="grid md:grid-cols-3 gap-4"><Skeleton className="h-80 md:col-span-2" /><Skeleton className="h-80" /></div>
           </div>
         ) : (

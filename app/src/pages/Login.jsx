@@ -25,7 +25,7 @@ export default function Login({ onDemo }) {
     else if (mode === 'up' && !res.data.session) setMsg({ text: 'Akun dibuat. Buka email konfirmasi, klik tautannya, lalu masuk di sini.' })
   }
   const go = (m) => { setMode(m); setMsg(null) }
-  const inp = 'w-full bg-raised border border-line rounded-xl px-3.5 py-3 text-[15px] outline-none focus:border-accent'
+  const inp = 'w-full bg-raised border border-line rounded-lg px-3.5 py-3 text-[15px] outline-none focus:border-accent'
   return (
     <div className="min-h-dvh grid place-items-center px-5 py-10">
       <div className="w-full max-w-sm">
@@ -36,7 +36,7 @@ export default function Login({ onDemo }) {
           <input id="login-email" className={inp} type="email" required placeholder="Email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           {mode !== 'reset' && <input id="login-password" className={inp} type="password" required minLength={6} placeholder="Password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={pw} onChange={(e) => setPw(e.target.value)} />}
           {msg && <div className={`text-[13px] ${msg.err ? 'text-down' : 'text-up'}`}>{msg.text}</div>}
-          <button disabled={busy} className="w-full rounded-xl bg-accent text-bg font-semibold py-3 disabled:opacity-60">{busy ? 'Memproses…' : mode === 'in' ? 'Masuk' : mode === 'up' ? 'Buat akun' : 'Kirim tautan reset'}</button>
+          <button disabled={busy} className="w-full rounded-lg bg-accent text-bg font-semibold py-3 disabled:opacity-60">{busy ? 'Memproses…' : mode === 'in' ? 'Masuk' : mode === 'up' ? 'Buat akun' : 'Kirim tautan reset'}</button>
         </form>
         <div className="flex flex-wrap justify-between gap-2 text-[13px] mt-4">
           {mode === 'in' && <button className="text-muted" onClick={() => go('reset')}>Lupa password?</button>}

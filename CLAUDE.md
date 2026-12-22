@@ -35,14 +35,20 @@ MT5 ──> sync-agent (Python). Utama: GitHub Actions Windows (.github/workflow
 | `sync-agent/sync_agent.py` | Loop utama: MT5 → Supabase. Flag `--full` (sinkron ulang semua deal), `--rechart` (hitung ulang chart dan MAE/MFE) |
 | `sync-agent/telegram_*.py` | Rapor mingguan/bulanan ke Telegram (opsional) |
 | `sync-agent/install_task.ps1` | Mendaftarkan Task Scheduler |
-| `app/src/App.jsx` | Shell, auth, hash routing. **Semua akun dimuat sekaligus (`loadAllData`) dan dikonversi ke USD** (USC÷100, USDT=1; `usdRate` di data.js). Default tampilan = gabungan semua akun (`accountId='all'`); pilih satu akun lewat sidebar "Akun tertaut", dropdown topbar, kartu Akun Tertaut di dashboard, atau chip di HP. Filter pasar global, sidebar (bisa diciutkan) + topbar desktop. Di HP: tab atas + swipe (dock melayang sengaja dihapus) |
-| `app/src/pages/Overview.jsx` | Dashboard bergaya tema hijau gelap: KPI + sparkline, kurva ekuitas (`DashEquity`), rincian P&L, kalender mini, performa pasar/sesi, risiko, DNA |
-| `app/src/components/` | `viz.jsx` (Sparkline, MiniBars, Ring, Donut, CountUp), `CommandPalette.jsx` (Ctrl/⌘+K), `icons.jsx` |
+| `app/src/App.jsx` | Shell, auth, hash routing. **Semua akun dimuat sekaligus (`loadAllData`) dan dikonversi ke USD** (USC÷100, USDT=1; `usdRate` di data.js). Default tampilan = gabungan semua akun (`accountId='all'`). Layar lebar: menu samping hanya untuk halaman; pasar, periode, dan akun ada di SATU baris bilah atas. HP: tab atas + swipe (dock melayang sengaja dihapus) dan satu baris tiga kotak pilih |
+| `app/src/pages/Overview.jsx` | Ringkasan: satu angka hasil + kalimat penjelas, tabel akun (ketuk = saring), pita 6 angka, rekaman trading, kalender, trade terakhir, DNA, hasil per pasar/sesi/pair |
+| `app/src/components/` | `Rekaman.jsx` (garis kumulatif + batang harian, satu sumbu waktu, tanpa setoran), `TradeTable.jsx` (tabel di layar lebar, `TradeRow` di HP), `GroupBars.jsx` (batang dua arah), `Calendar.jsx` (`ringkas` untuk ringkasan), `CommandPalette.jsx` (Ctrl/⌘+K), `icons.jsx` |
 | `app/src/lib/markets.js` | Klasifikasi simbol → `gold` (XAU), `forex`, `crypto`, selain itu `other` (hanya ikut di "Semua"). Richi hanya mau 3 pasar ini; indeks sengaja tidak ada |
 | `app/src/pages/` | Ringkasan, Kalender, Trade, Analitik, Rapor, Akun, Login, SetPassword, PublicProfile (`#/p/<token>`) |
 | `app/src/lib/` | `data.js` (query Supabase), `stats.js`, `dna.js`, `sim.js`, `reports.js`, `bars.js`, `format.js` |
 
 Stack app: React 19, Vite 8, Tailwind v4, vite-plugin-pwa, recharts, lightweight-charts v5 (lazy, `localization.locale='en-US'`). Tema memakai CSS variables + `data-theme`.
+
+### Aturan tampilan (desain ulang 23 Des 2026)
+- Huruf: hanya Archivo (sumbu lebar: melebar `.angka` untuk angka utama, merapat `.tabel` untuk tabel). Minimum 11,5 px.
+- Hijau toska `--up` dan merah bata `--down` HANYA untuk untung/rugi dan status; biru `--accent` untuk navigasi, pilihan, dan garis kumulatif. Pasangan warna sudah lolos uji buta warna di tema gelap dan terang; arah selalu ditandai juga dengan +/− dan posisi terhadap garis nol.
+- Panel datar bergaris tipis, tanpa bayangan, gradien, cahaya, atau animasi masuk. Gerak hanya untuk pindah tab dan membuka lembar.
+- Arah Buy/Sell ditulis netral (bukan hijau/merah) supaya tidak tertukar dengan untung/rugi.
 
 ## Database Supabase (project `nhbyarsjourxjxtigmrb`)
 Tabel: `accounts`, `deals`, `trades`, `cashflows`, `open_positions`, `position_sltp_log`, `account_snapshots`, `sync_runs`, `trade_bars`, `share_links`, `sync_state`, `app_secrets`. Ada juga RPC `public_profile(p_token)` (SECURITY DEFINER, di-grant ke anon; warning advisor-nya disengaja).
@@ -76,10 +82,11 @@ Tabel: `accounts`, `deals`, `trades`, `cashflows`, `open_positions`, `position_s
 | Password | Rahasia | Windows Credential Manager, lewat `setup_credentials.py` |
 
 ## Deploy
-- App: `cd app && npm install && npm run build`, lalu unggah `app/dist` ke Netlify (manual drag & drop, belum tersambung ke GitHub).
+- App: `cd app && npm install && npm run build`, lalu unggah `app/dist` ke Netlify (manual). `netlify.toml` sudah siap bila situs disambungkan ke repo ini, sehingga tiap push ke main terbit sendiri.
 - Sync cloud: lihat `PANDUAN-CLOUD.md` (secrets, cron-job.org, mode full/rechart lewat Run workflow).
 - Sync laptop (cadangan): lihat `PANDUAN-SETUP.md`. Copy di laptop: `C:\Users\USER\Documents\JurnalTrading`.
 
 ## Status & ide berikutnya
-- Tahap 1–4 selesai.
+- Tahap 1–4 selesai; desain ulang tampilan 23 Des 2026.
+- Sync tahan gangguan sejak 23 Des 2026: login MT5 dan Supabase diulang otomatis (`hubungkan_mt5`, `http`), pemasangan MT5 sampai 3 percobaan. Uji: `python -m unittest discover -s sync-agent/tests` (juga jalan di workflow Periksa kode).
 - Ide yang belum diputuskan: versi multi-user, di mana orang lain cukup memasukkan akun MT5 dan sync berjalan di VPS. Jangan mulai tanpa konfirmasi Richi.

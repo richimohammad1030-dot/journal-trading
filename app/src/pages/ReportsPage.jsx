@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Badge, Card, Chips, Empty, Pnl } from '../components/ui'
+import { Badge, Card, Empty, Pnl } from '../components/ui'
 import TradeRow from '../components/TradeRow'
 import { DIMENSIONS } from '../lib/dna'
 import { buildReport, listPeriods } from '../lib/reports'
@@ -22,13 +22,13 @@ function MiniCalendar({ period, daily, cur }) {
   const maxAbs = Math.max(1, ...[...daily.values()].map(Math.abs))
   return (
     <div className="grid grid-cols-7 gap-1">
-      {['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((d, i) => <div key={i} className="text-center text-[10px] text-faint">{d}</div>)}
+      {['S', 'S', 'R', 'K', 'J', 'S', 'M'].map((d, i) => <div key={i} className="text-center text-[12.5px] text-faint">{d}</div>)}
       {Array.from({ length: lead }, (_, i) => <div key={'l' + i} />)}
       {days.map((d) => {
         const k = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`, v = daily.get(k)
         const a = v == null ? 0 : 15 + 55 * Math.min(1, Math.abs(v) / maxAbs)
         return (
-          <div key={k} title={v != null ? money(v, cur, { sign: true }) : ''} className="aspect-square rounded-md text-[10px] p-1 flex items-start justify-start"
+          <div key={k} title={v != null ? money(v, cur, { sign: true }) : ''} className="aspect-square rounded-md text-[12.5px] p-1 flex items-start justify-start"
             style={{ background: v == null ? 'var(--raised)' : `color-mix(in oklab, ${v >= 0 ? 'var(--up)' : 'var(--down)'} ${a}%, transparent)` }}>
             <span className={v == null ? 'text-faint' : 'text-ink'}>{d.getUTCDate()}</span>
           </div>
@@ -53,7 +53,7 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
     <div className="space-y-4 report">
       <div className="flex items-center justify-between gap-3 no-print">
         <button onClick={onBack} className="text-[13px] text-muted">‹ Semua rapor</button>
-        <button onClick={() => window.print()} className="rounded-xl bg-accent text-bg font-semibold text-[13px] px-4 py-2">Simpan PDF</button>
+        <button onClick={() => window.print()} className="rounded-lg bg-accent text-bg font-semibold text-[13px] px-4 py-2">Simpan PDF</button>
       </div>
 
       <section className="card p-5">
@@ -63,8 +63,8 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
         </div>
         <h2 className="text-[22px] font-semibold mt-1">{r.period.label}</h2>
         <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <Pnl v={s.net} cur={cur} className="text-[30px] font-semibold" />
-          <span className="text-[13px] text-muted">{s.n} trade · win {pct(s.winRate, 0)} · gain <span className={`num ${pnlColor(pm.gain)}`}>{pct(pm.gain, 2, true)}</span></span>
+          <Pnl v={s.net} cur={cur} className="angka text-[44px]" />
+          <span className="text-[13px] text-muted">{s.n} trade, menang {pct(s.winRate, 0)}, pertumbuhan <span className={`num ${pnlColor(pm.gain)}`}>{pct(pm.gain, 2, true)}</span></span>
         </div>
         {(r.deposits > 0 || r.withdrawals < 0) && (
           <div className="text-[12px] text-warn mt-1">{r.deposits > 0 && `Deposit ${money(r.deposits, cur)} `}{r.withdrawals < 0 && `Withdrawal ${money(-r.withdrawals, cur)}`} (tidak dihitung sebagai profit)</div>
@@ -74,16 +74,16 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
       <div className="grid md:grid-cols-2 gap-4">
         <Card title={`Dibanding ${kindWord} sebelumnya`}>
           <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 text-[13px]">
-            <span className="text-[11px] text-faint pb-2 border-b border-line">Metrik</span>
-            <span className="text-[11px] text-faint pb-2 border-b border-line text-right">{r.period.short}</span>
-            <span className="text-[11px] text-faint pb-2 border-b border-line text-right">Perubahan</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line">Metrik</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line text-right">{r.period.short}</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line text-right">Perubahan</span>
             {rows.map(([k, a, b, f, fd, inv]) => [
               <span key={k + '1'} className="py-2 border-b border-line text-muted">{k}</span>,
               <span key={k + '2'} className="py-2 border-b border-line text-right num">{a == null ? '–' : f(a)}</span>,
               <span key={k + '3'} className="py-2 border-b border-line text-right num text-[12px]"><Delta now={a} before={ps.n ? b : null} fmt={fd} invert={inv} /></span>,
             ])}
           </div>
-          {!ps.n && <p className="text-[11.5px] text-faint mt-2">Tidak ada trade di {kindWord} sebelumnya.</p>}
+          {!ps.n && <p className="text-[12.5px] text-faint mt-2">Tidak ada trade di {kindWord} sebelumnya.</p>}
         </Card>
 
         <Card title="Temuan pola">
@@ -97,7 +97,7 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
             </ul>
           )}
           <div className="mt-4 pt-3 border-t border-line">
-            <div className="text-[11.5px] text-muted font-medium mb-2">Pelanggaran aturan</div>
+            <div className="text-[12.5px] text-muted font-medium mb-2">Pelanggaran aturan</div>
             <div className="flex flex-wrap gap-1.5">
               {r.violations.map((v) => <Badge key={v.k} tone={v.n ? 'down' : 'muted'}>{v.label} {v.n}×</Badge>)}
             </div>
@@ -118,7 +118,7 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
                 {DIMENSIONS.map(([k, name]) => (
                   <div key={k} className="flex items-center justify-between text-[12.5px]">
                     <span className="text-muted">{name}</span>
-                    <span className="num">{r.dnaNow.scores[k]} {r.dnaPrev && <span className="text-[11.5px] ml-1"><Delta now={r.dnaNow.scores[k]} before={r.dnaPrev.scores[k]} fmt={(v) => String(v)} /></span>}</span>
+                    <span className="num">{r.dnaNow.scores[k]} {r.dnaPrev && <span className="text-[12.5px] ml-1"><Delta now={r.dnaNow.scores[k]} before={r.dnaPrev.scores[k]} fmt={(v) => String(v)} /></span>}</span>
                   </div>
                 ))}
               </div>
@@ -138,7 +138,7 @@ function ReportView({ r, cur, tags, openTrade, onBack }) {
           </div>
         </Card>
       )}
-      <p className="text-[11px] text-faint">Dibuat otomatis dari riwayat MT5 · waktu WIB · Jurnal Trading</p>
+      <p className="text-[12px] text-faint">Dibuat otomatis dari riwayat MT5 · waktu WIB · Jurnal Trading</p>
     </div>
   )
 }
@@ -150,19 +150,24 @@ export default function ReportsPage({ ctx }) {
   const list = useMemo(() => listPeriods(allTrades, kind), [allTrades, kind])
   const report = useMemo(() => sel && buildReport({ allTrades, cashflows, curve, tags, period: sel, cur: account.currency }), [sel, allTrades, cashflows, curve, tags, account.currency])
   if (report) return <ReportView r={report} cur={account.currency} tags={tags} openTrade={openTrade} onBack={() => setSel(null)} />
+  const maks = Math.max(1e-9, ...list.map((p) => Math.abs(p.net)))
   return (
-    <div className="space-y-3">
-      <Chips value={kind} onChange={setKind} options={[['week', 'Mingguan'], ['month', 'Bulanan']]} />
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div className="seg">{[['week', 'Mingguan'], ['month', 'Bulanan']].map(([id, l]) => <button key={id} data-on={kind === id} onClick={() => setKind(id)}>{l}</button>)}</div>
+        {list.length > 0 && <span className="text-[14px] text-muted">{list.filter((p) => p.net > 0).length} dari {list.length} {kind === 'week' ? 'minggu' : 'bulan'} berakhir untung</span>}
+      </div>
       <Card pad={false}>
         {list.length === 0 ? <Empty title="Belum ada rapor">Rapor muncul setelah ada trade yang tersinkron.</Empty> : (
           <div className="divide-y divide-line">
             {list.map((p) => (
-              <button key={p.key} onClick={() => setSel(p)} className="w-full flex items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-raised/60">
+              <button key={p.key} onClick={() => setSel(p)} className="w-full grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[250px_minmax(0,1fr)_120px] items-center gap-x-5 gap-y-2 px-4 md:px-5 py-3 text-left hover:bg-raised/60">
                 <span className="min-w-0">
                   <span className="font-semibold text-[14.5px] flex items-center gap-2">{p.label}{p.running && <Badge tone="warn">berjalan</Badge>}</span>
-                  <span className="block text-[11.5px] text-faint">{p.n} trade · win {pct(p.wins / p.n, 0)}</span>
+                  <span className="block text-[12.5px] text-faint">{p.n} trade, menang {pct(p.wins / p.n, 0)}</span>
                 </span>
-                <Pnl v={p.net} cur={account.currency} className="font-semibold" />
+                <span className="dua-arah hidden md:block"><i className={p.net >= 0 ? 'naik' : 'turun'} style={{ width: `${Math.max(.6, (Math.abs(p.net) / maks) * 50)}%` }} /></span>
+                <Pnl v={p.net} cur={account.currency} className="font-semibold text-right text-[15px]" />
               </button>
             ))}
           </div>

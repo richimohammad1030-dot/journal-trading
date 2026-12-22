@@ -1,0 +1,25 @@
+# Penjaga mutu: tiap perubahan kode diperiksa (uji sync + build aplikasi). Tidak menyentuh data.
+name: Periksa kode
+on:
+  push:
+    branches: [main]
+    paths: ["app/**", "sync-agent/**", ".github/workflows/periksa.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  periksa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests && python -m unittest discover -s sync-agent/tests
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Build aplikasi
+        working-directory: app
+        run: cp .env.example .env && npm ci --no-audit --no-fund && npm run build

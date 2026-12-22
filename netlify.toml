@@ -1,0 +1,14 @@
+# Build otomatis Netlify bila situs disambungkan ke repo ini (Project configuration > Build & deploy > Link repository).
+# Kunci di bawah adalah publishable key Supabase: memang publik, data dijaga oleh RLS.
+[build]
+  base = "app"
+  command = "npm ci && npm run build"
+  publish = "dist"
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_SUPABASE_URL = "https://nhbyarsjourxjxtigmrb.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "sb_publishable_aHGGKQv3cCWOJVWjdeIGMQ_NlyjAxLR"
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

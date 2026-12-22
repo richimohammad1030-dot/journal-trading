@@ -18,13 +18,13 @@ export default function SetPassword({ onDone, inline = false }) {
     setMsg({ text: 'Password baru tersimpan. Jangan lupa jalankan ulang setup_credentials.py di laptop.' })
     onDone?.()
   }
-  const inp = 'w-full bg-raised border border-line rounded-xl px-3.5 py-3 text-[15px] outline-none focus:border-accent'
+  const inp = 'w-full bg-raised border border-line rounded-lg px-3.5 py-3 text-[15px] outline-none focus:border-accent'
   const form = (
     <form onSubmit={submit} className="space-y-3">
       <input id="new-password" className={inp} type="password" required minLength={6} placeholder="Password baru (min. 6 karakter)" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} />
       <input id="new-password-2" className={inp} type="password" required minLength={6} placeholder="Ulangi password baru" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} />
       {msg && <div className={`text-[13px] ${msg.err ? 'text-down' : 'text-up'}`}>{msg.text}</div>}
-      <button disabled={busy} className="w-full rounded-xl bg-accent text-bg font-semibold py-3 disabled:opacity-60">{busy ? 'Menyimpan…' : 'Simpan password baru'}</button>
+      <button disabled={busy} className="w-full rounded-lg bg-accent text-bg font-semibold py-3 disabled:opacity-60">{busy ? 'Menyimpan…' : 'Simpan password baru'}</button>
     </form>
   )
   if (inline) return form

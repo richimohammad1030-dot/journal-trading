@@ -3,7 +3,7 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceL
 import { fmtDate, money, pct } from '../lib/format'
 import { Chips } from './ui'
 
-const axis = { fontSize: 10.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
+const axis = { fontSize: 11.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
 
 function Tip({ active, payload, mode, cur }) {
   if (!active || !payload?.length) return null
@@ -49,8 +49,8 @@ export default function EquityChart({ points, cur, relOnly = false }) {
         </ResponsiveContainer>
       </div>
       <div className="flex items-center justify-between mt-3 mb-1">
-        <span className="text-[11px] text-muted font-medium">Drawdown dari puncak</span>
-        {mode === 'bal' && deposits.length > 0 && <span className="text-[11px] text-warn">┊ deposit / withdrawal</span>}
+        <span className="text-[12px] text-muted font-medium">Drawdown dari puncak</span>
+        {mode === 'bal' && deposits.length > 0 && <span className="text-[12px] text-warn">┊ deposit / withdrawal</span>}
       </div>
       <div className="h-16 -mx-1">
         <ResponsiveContainer>

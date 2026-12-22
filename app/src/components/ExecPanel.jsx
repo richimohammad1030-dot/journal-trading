@@ -2,7 +2,7 @@ import { CartesianGrid, ReferenceLine, ResponsiveContainer, Scatter, ScatterChar
 import { Card, Empty } from './ui'
 import { num, pct } from '../lib/format'
 
-const axis = { fontSize: 10.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
+const axis = { fontSize: 11.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
 const q = (arr, p) => { if (!arr.length) return null; const s = [...arr].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.floor(p * s.length))] }
 
 function Tip({ active, payload, unit }) {
@@ -10,7 +10,7 @@ function Tip({ active, payload, unit }) {
   const p = payload[0].payload
   return (
     <div className="card px-3 py-2 text-xs">
-      <div className="font-semibold">{p.t.symbol} <span className="text-muted uppercase">{p.t.direction}</span></div>
+      <div className="font-semibold">{p.t.symbol} <span className="text-muted">{p.t.direction}</span></div>
       <div className="num text-muted">x {num(p.x, unit === 'R' ? 2 : 1)}{unit} · hasil {num(p.y, unit === 'R' ? 2 : 1)}{unit}</div>
       <div className="text-faint">ketuk untuk detail</div>
     </div>
@@ -68,16 +68,16 @@ export default function ExecPanel({ trades, openTrade }) {
         <ul className="space-y-2">
           {insights.map((s, i) => <li key={i} className="flex gap-2.5 text-[13px]"><span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-accent shrink-0" />{s}</li>)}
         </ul>
-        <p className="text-[11.5px] text-faint mt-3">Dihitung dari {base.length} trade dengan data harga. Satuan {useR ? 'R (kelipatan risiko)' : 'pip'}.</p>
+        <p className="text-[12.5px] text-faint mt-3">Dihitung dari {base.length} trade dengan data harga. Satuan {useR ? 'R (kelipatan risiko)' : 'pip'}.</p>
       </Card>
       <div className="grid lg:grid-cols-2 gap-4">
         <Card title={`MAE vs hasil (${unit.trim()})`}>
           <Plot data={maeData} xLabel={`MAE, terjauh melawan (${unit.trim()})`} unit={unit} onOpen={openTrade} />
-          <p className="text-[11.5px] text-faint mt-1">Titik hijau di kiri = trade menang yang hampir tidak pernah minus. Titik merah jauh di kanan = rugi yang dibiarkan berjalan.</p>
+          <p className="text-[12.5px] text-faint mt-1">Titik hijau di kiri = trade menang yang hampir tidak pernah minus. Titik merah jauh di kanan = rugi yang dibiarkan berjalan.</p>
         </Card>
         <Card title={`MFE vs hasil (${unit.trim()})`}>
           <Plot data={mfeData} xLabel={`MFE, terjauh mendukung (${unit.trim()})`} unit={unit} onOpen={openTrade} />
-          <p className="text-[11.5px] text-faint mt-1">Titik jauh di kanan tapi rendah = harga sempat jauh menguntungkan, tetapi exit mengambil sedikit atau malah rugi.</p>
+          <p className="text-[12.5px] text-faint mt-1">Titik jauh di kanan tapi rendah = harga sempat jauh menguntungkan, tetapi exit mengambil sedikit atau malah rugi.</p>
         </Card>
       </div>
     </div>

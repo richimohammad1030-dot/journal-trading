@@ -8,13 +8,13 @@ const SHORT = { consistency: 'Konsistensi', profitability: 'Profit', risk: 'Risi
 const TONE = { up: 'var(--up)', warn: 'var(--warn)', down: 'var(--down)' }
 const GRADE_TONE = { A: 'up', B: 'up', C: 'warn', D: 'down', E: 'down' }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
-const axis = { fontSize: 10.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
+const axis = { fontSize: 11.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
 
 export function GradeBadge({ dna, size = 'md' }) {
   const tone = TONE[GRADE_TONE[dna.grade]]
   const big = size === 'lg'
   return (
-    <span className={`inline-flex items-baseline gap-1.5 rounded-xl border px-3 ${big ? 'py-1.5' : 'py-1'}`} style={{ borderColor: `color-mix(in oklab, ${tone} 40%, transparent)`, background: `color-mix(in oklab, ${tone} 10%, transparent)` }}>
+    <span className={`inline-flex items-baseline gap-1.5 rounded-lg border px-3 ${big ? 'py-1.5' : 'py-1'}`} style={{ borderColor: `color-mix(in oklab, ${tone} 40%, transparent)`, background: `color-mix(in oklab, ${tone} 10%, transparent)` }}>
       <span className={`font-semibold ${big ? 'text-[22px]' : 'text-[15px]'}`} style={{ color: tone }}>Grade {dna.grade}</span>
       <span className="num text-[12px] text-muted">{dna.overall}/100</span>
     </span>
@@ -26,7 +26,7 @@ function ScoreBar({ k, v }) {
   return (
     <div>
       <div className="flex justify-between text-[12.5px] mb-1"><span className="text-muted">{NAME[k]}</span><span className="num font-semibold">{v}</span></div>
-      <div className="h-2 rounded-full bg-raised overflow-hidden"><div className="h-full rounded-full" style={{ width: `${v}%`, background: TONE[tone] }} /></div>
+      <div className="h-2 rounded-sm bg-raised overflow-hidden"><div className="h-full rounded-sm" style={{ width: `${v}%`, background: tone === 'up' ? 'var(--accent)' : TONE[tone] }} /></div>
     </div>
   )
 }
@@ -48,7 +48,7 @@ export default function DnaPanel({ trades, tags, dna }) {
       <Card>
         <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
           <div>
-            <h2 className="font-semibold text-[16px]">Trader DNA</h2>
+            <h2 className="judul">Trader DNA</h2>
             <p className="text-[12.5px] text-muted">Rapor karakter trading dari {dna.metrics.n} trade di periode ini.</p>
           </div>
           <GradeBadge dna={dna} size="lg" />
@@ -73,23 +73,27 @@ export default function DnaPanel({ trades, tags, dna }) {
         </p>
       </Card>
 
-      <div className="space-y-2.5">
-        <h3 className="text-[13px] font-semibold tracking-wide text-muted uppercase px-1">Rincian skor & cara meningkatkan</h3>
-        {DIMENSIONS.map(([k]) => {
-          const v = dna.scores[k], [lbl, tone] = label(v), d = dna.details[k]
-          return (
-            <div key={k} className="card p-4">
-              <div className="flex flex-wrap items-center gap-2 mb-1">
-                <span className="font-semibold">{NAME[k]}</span>
-                <span className="num text-[11.5px] font-semibold px-2 py-0.5 rounded-full" style={{ color: TONE[tone], background: `color-mix(in oklab, ${TONE[tone]} 12%, transparent)` }}>{v}/100 · {lbl}</span>
+      <section className="card">
+        <h2 className="judul px-4 md:px-5 pt-4 pb-1">Rincian skor dan cara meningkatkannya</h2>
+        <div className="divide-y divide-line">
+          {[...DIMENSIONS].sort((x, y) => dna.scores[x[0]] - dna.scores[y[0]]).map(([k]) => {
+            const v = dna.scores[k], [lbl, tone] = label(v), d = dna.details[k]
+            return (
+              <div key={k} className="grid md:grid-cols-[220px_minmax(0,1fr)] gap-x-8 gap-y-2 px-4 md:px-5 py-4">
+                <div>
+                  <div className="font-semibold text-[15px]">{NAME[k]}</div>
+                  <div className="flex items-baseline gap-2"><span className="num text-[24px] font-semibold" style={{ fontStretch: '110%' }}>{v}</span><span className="text-[13px]" style={{ color: TONE[tone] }}>{lbl}</span></div>
+                </div>
+                <div className="max-w-[72ch]">
+                  <p className="text-[14.5px] leading-relaxed">{d.tip}</p>
+                  <p className="text-[13px] text-muted mt-1.5">{d.what}</p>
+                  <p className="text-[13px] text-faint mt-1 num">{d.facts.join(', ')}</p>
+                </div>
               </div>
-              <div className="text-[11.5px] text-faint mb-2">{d.facts.join(' · ')}</div>
-              <p className="text-[12.5px] text-muted mb-2">{d.what}</p>
-              <p className="text-[13px]"><span className="font-semibold" style={{ color: TONE[tone] }}>{v >= 70 ? "Pertahankan: " : "Cara tingkatkan: "}</span>{d.tip}</p>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      </section>
 
       {trend.length >= 2 && (
         <Card title="Tren skor per bulan">
@@ -99,12 +103,12 @@ export default function DnaPanel({ trades, tags, dna }) {
                 <XAxis dataKey="month" tick={axis} tickLine={false} axisLine={false} tickFormatter={(m) => `${MON[+m.slice(5) - 1]} ${m.slice(2, 4)}`} />
                 <YAxis domain={[0, 100]} ticks={[0, 30, 50, 65, 80, 100]} tick={axis} tickLine={false} axisLine={false} width={36} />
                 <ReferenceLine y={65} stroke="var(--line)" strokeDasharray="3 3" />
-                <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelFormatter={(m) => `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`} formatter={(v) => [`${v}/100`, 'Skor']} />
+                <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }} labelFormatter={(m) => `${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}`} formatter={(v) => [`${v}/100`, 'Skor']} />
                 <Line type="monotone" dataKey="overall" stroke="var(--accent)" strokeWidth={2} dot={{ r: 3, fill: 'var(--accent)' }} isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <p className="text-[11.5px] text-faint mt-2">Hanya bulan dengan minimal 15 trade. Garis putus-putus = batas grade B (65).</p>
+          <p className="text-[12.5px] text-faint mt-2">Hanya bulan dengan minimal 15 trade. Garis putus-putus = batas grade B (65).</p>
         </Card>
       )}
     </div>

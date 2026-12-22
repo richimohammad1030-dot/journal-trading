@@ -7,8 +7,9 @@ const short = (v) => {
   const s = a >= 10000 ? (a / 1000).toFixed(0) + 'k' : a >= 1000 ? (a / 1000).toFixed(1) + 'k' : a >= 100 ? a.toFixed(0) : a.toFixed(1)
   return (v < 0 ? '−' : '+') + s
 }
+const bulat = (v) => (Math.abs(v) >= 10 && Math.abs(v) < 1000 ? (v < 0 ? '−' : '+') + Math.round(Math.abs(v)) : short(v))
 
-export default function Calendar({ year, month, daily, cur, selected, onSelect, onMonth }) {
+export default function Calendar({ year, month, daily, cur, selected, onSelect, onMonth, ringkas = false }) {
   const first = new Date(Date.UTC(year, month, 1))
   const lead = (first.getUTCDay() + 6) % 7 // Senin = 0
   const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
@@ -28,22 +29,23 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
     return { background: `color-mix(in oklab, ${pnl >= 0 ? 'var(--up)' : 'var(--down)'} ${Math.round(a * 100)}%, transparent)` }
   }
 
+  const kolom = ringkas ? 'grid-cols-7' : 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.15fr)]'
   return (
     <div>
-      <div className="flex items-center justify-between mb-3">
-        <button className="w-9 h-9 rounded-full hover:bg-raised text-muted" onClick={() => onMonth(-1)} aria-label="Bulan sebelumnya">‹</button>
+      <div className="flex items-center justify-between mb-3 gap-2">
+        <button className="w-9 h-9 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(-1)} aria-label="Bulan sebelumnya">‹</button>
         <div className="text-center">
-          <div className="font-semibold">{MONTHS[month]} {year}</div>
-          <div className="text-[11.5px] text-muted">
-            <span className={`num ${pnlColor(total)}`}>{cur ? money(total, cur, { sign: true }) : `${total >= 0 ? '+' : '−'}${Math.abs(total).toFixed(2)}% modal`}</span> · {greenDays}/{monthDays.length} hari hijau
+          <div className="judul">{MONTHS[month]} {year}</div>
+          <div className="text-[12.5px] text-muted">
+            <span className={`num ${pnlColor(total)}`}>{cur ? money(total, cur, { sign: true }) : `${total >= 0 ? '+' : '−'}${Math.abs(total).toFixed(2)}% modal`}</span>, {greenDays} dari {monthDays.length} hari untung
           </div>
         </div>
-        <button className="w-9 h-9 rounded-full hover:bg-raised text-muted" onClick={() => onMonth(1)} aria-label="Bulan berikutnya">›</button>
+        <button className="w-9 h-9 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(1)} aria-label="Bulan berikutnya">›</button>
       </div>
 
-      <div className="grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.15fr)] gap-1 text-[10.5px] text-faint font-medium mb-1 text-center">
+      <div className={`grid ${kolom} gap-1 text-[12px] text-faint mb-1 text-center`}>
         {['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map((d) => <div key={d}>{d}</div>)}
-        <div>Minggu</div>
+        {!ringkas && <div>Sepekan</div>}
       </div>
       <div className="space-y-1">
         {weeks.map((w, wi) => {
@@ -51,7 +53,7 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
           const wPnl = wk.reduce((s, d) => s + d.pnl, 0)
           const wN = wk.reduce((s, d) => s + d.n, 0)
           return (
-            <div key={wi} className="grid grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.15fr)] gap-1">
+            <div key={wi} className={`grid ${kolom} gap-1`}>
               {w.map((d, i) => {
                 if (!d) return <div key={i} />
                 const k = key(d), v = daily.get(k)
@@ -59,25 +61,25 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
                 return (
                   <button
                     key={i} onClick={() => onSelect(sel ? null : k)}
-                    className={`aspect-square md:aspect-[1.25] rounded-lg p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/50'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
+                    className={`${ringkas ? 'h-[46px]' : 'aspect-square md:aspect-[1.25]'} rounded-md p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/40'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
                     style={v ? shade(v.pnl) : undefined}
                   >
-                    <span className={`text-[10px] leading-none ${v ? 'text-ink/80' : 'text-faint'}`}>{d}</span>
+                    <span className={`text-[11px] leading-none ${v ? 'text-ink/80' : 'text-faint'}`}>{d}</span>
                     {v && (
                       <span className="leading-none">
-                        <span className="num block text-[10px] sm:text-[11.5px] font-semibold text-ink truncate">{short(v.pnl)}</span>
-                        <span className="hidden sm:block text-[9.5px] text-ink/70 mt-0.5">{v.n} trade</span>
+                        <span className={`num block text-[11px] ${ringkas ? '' : 'sm:text-[13px]'} font-semibold text-ink whitespace-nowrap`} style={{ fontStretch: ringkas ? '92%' : undefined }}>{ringkas ? short(v.pnl) : <><span className="sm:hidden" style={{ fontStretch: '86%' }}>{bulat(v.pnl)}</span><span className="hidden sm:inline">{short(v.pnl)}</span></>}</span>
+                        {!ringkas && <span className="hidden sm:block text-[11.5px] text-ink/75 mt-1">{v.n} trade</span>}
                       </span>
                     )}
                   </button>
                 )
               })}
-              <div className="rounded-lg bg-raised/70 border border-line p-1 flex flex-col justify-center items-end">
+              {!ringkas && <div className="rounded-md border border-line p-1 flex flex-col justify-center items-end">
                 {wN ? <>
-                  <span className={`num text-[10px] sm:text-[11.5px] font-semibold ${pnlColor(wPnl)}`}>{short(wPnl)}</span>
-                  <span className="text-[9.5px] text-faint">{wN} tr</span>
-                </> : <span className="text-[10px] text-faint">–</span>}
-              </div>
+                  <span className={`num text-[11px] sm:text-[13px] font-semibold ${pnlColor(wPnl)}`}>{short(wPnl)}</span>
+                  <span className="text-[11px] text-faint">{wN}<span className="hidden sm:inline"> trade</span></span>
+                </> : <span className="text-[12px] text-faint">–</span>}
+              </div>}
             </div>
           )
         })}

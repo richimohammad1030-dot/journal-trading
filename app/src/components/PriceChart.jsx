@@ -15,7 +15,7 @@ export default function PriceChart({ bars, tf, t, height = 280 }) {
     const chart = createChart(el.current, {
       autoSize: true,
       localization: { locale: 'en-US', timeFormatter: fmtT, priceFormatter: (p) => p.toFixed(p >= 1000 ? 2 : p >= 10 ? 3 : 5) },
-      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: faint, fontFamily: 'JetBrains Mono Variable, monospace', fontSize: 10.5, attributionLogo: false },
+      layout: { background: { type: ColorType.Solid, color: 'transparent' }, textColor: faint, fontFamily: 'Archivo Variable, sans-serif', fontSize: 11.5, attributionLogo: false },
       grid: { vertLines: { color: line }, horzLines: { color: line } },
       rightPriceScale: { borderColor: line, scaleMargins: { top: 0.12, bottom: 0.12 } },
       timeScale: { borderColor: line, timeVisible: true, secondsVisible: false, rightOffset: 2 },
@@ -65,7 +65,7 @@ export default function PriceChart({ bars, tf, t, height = 280 }) {
   return (
     <div>
       <div ref={el} className="w-full" style={{ height }} />
-      <div className="flex justify-between text-[10.5px] text-faint mt-1.5 px-0.5">
+      <div className="flex justify-between text-[11.5px] text-faint mt-1.5 px-0.5">
         <span>Timeframe {tf} · waktu WIB · cubit/geser untuk zoom</span>
         <span>Harga bid broker</span>
       </div>

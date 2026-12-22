@@ -42,28 +42,28 @@ export default function CommandPalette({ trades, cur, nav, onClose, onGo, onTrad
           <Icon d={I.search} className="w-5 h-5 text-accent" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ketik pair, no. tiket, tanggal, 'buy', 'loss'…"
             className="flex-1 bg-transparent outline-none text-[15px] placeholder:text-faint" />
-          <button onClick={onClose} className="text-[11px] text-faint border border-line rounded-md px-1.5 py-0.5">Esc</button>
+          <button onClick={onClose} className="text-[12px] text-faint border border-line rounded-md px-1.5 py-0.5">Esc</button>
         </div>
         <div ref={listRef} className="max-h-[60vh] overflow-y-auto scroll-thin p-1.5">
           {items.length === 0 && <div className="text-center text-sm text-muted py-10">Tidak ada yang cocok.</div>}
           {items.map((it, k) => (
             <button key={k} data-i={k} onMouseEnter={() => setI(k)} onClick={() => pick(it)}
-              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition ${k === i ? 'nav-on' : ''}`}>
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition ${k === i ? 'nav-on' : ''}`}>
               {it.kind === 'trade' ? (
                 <>
                   <span className={`w-1 h-8 rounded-full ${it.t.net_pnl >= 0 ? 'bg-up' : 'bg-down'}`} />
                   <span className="flex-1 min-w-0">
                     <span className="font-semibold text-[14px]">{it.t.symbol}</span>
-                    <span className={`ml-2 text-[10.5px] uppercase font-semibold ${it.t.direction === 'buy' ? 'text-up' : 'text-down'}`}>{it.t.direction}</span>
-                    <span className="block text-[11.5px] text-faint">#{it.t.position_id} · {fmtDate(it.t.close_time, { year: 'numeric' })} {fmtTime(it.t.close_time)}</span>
+                    <span className={`ml-2 text-[12.5px] font-semibold ${it.t.direction === 'buy' ? 'text-up' : 'text-down'}`}>{it.t.direction}</span>
+                    <span className="block text-[12.5px] text-faint">#{it.t.position_id} · {fmtDate(it.t.close_time, { year: 'numeric' })} {fmtTime(it.t.close_time)}</span>
                   </span>
                   <span className={`num text-[13px] font-semibold ${pnlColor(it.t.net_pnl)}`}>{money(+it.t.net_pnl, cur, { sign: true })}</span>
                 </>
               ) : (
                 <>
-                  <span className="icon-tile"><Icon d={it.icon} className="w-4 h-4" /></span>
+                  <span className="w-8 h-8 rounded-lg bg-raised grid place-items-center text-muted"><Icon d={it.icon} className="w-4 h-4" /></span>
                   <span className="flex-1 text-[14px]">{it.label}</span>
-                  <span className="text-[11px] text-faint">{it.kind === 'page' ? 'Halaman' : 'Filter'}</span>
+                  <span className="text-[12px] text-faint">{it.kind === 'page' ? 'Halaman' : 'Filter'}</span>
                 </>
               )}
             </button>

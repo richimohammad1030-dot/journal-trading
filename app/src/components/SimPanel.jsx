@@ -5,7 +5,7 @@ import { SESSIONS, TAGS } from '../lib/stats'
 import { fmtDate, money, num, pct, pnlColor } from '../lib/format'
 import { Card } from './ui'
 
-const axis = { fontSize: 10.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
+const axis = { fontSize: 11.5, fill: 'var(--faint)', fontFamily: 'var(--font-mono)' }
 
 function Toggle({ id, on, onChange, children, hint }) {
   return (
@@ -14,7 +14,7 @@ function Toggle({ id, on, onChange, children, hint }) {
       <span className={`mt-0.5 w-9 h-5 rounded-full shrink-0 relative transition ${on ? 'bg-accent' : 'bg-line'} peer-focus-visible:ring-2 peer-focus-visible:ring-ink`}>
         <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-bg transition-all ${on ? 'left-[18px]' : 'left-0.5'}`} />
       </span>
-      <span className="min-w-0"><span className="text-[13.5px] block">{children}</span>{hint && <span className="text-[11.5px] text-faint block">{hint}</span>}</span>
+      <span className="min-w-0"><span className="text-[13.5px] block">{children}</span>{hint && <span className="text-[12.5px] text-faint block">{hint}</span>}</span>
     </label>
   )
 }
@@ -87,9 +87,9 @@ export default function SimPanel({ trades, tags, startBal, cashflows, cur }) {
           <div className="text-[12.5px] text-muted">{changed ? 'Dengan aturan ini, hasil periode yang sama menjadi' : 'Pilih aturan di samping untuk melihat dampaknya pada hasil periode ini.'}</div>
           {changed && <div className={`num text-[26px] font-semibold mt-1 ${pnlColor(delta)}`}>{money(delta, cur, { sign: true })} <span className="text-[13px] text-muted font-normal">dibanding asli</span></div>}
           <div className="mt-4 grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 text-[13px]">
-            <span className="text-[11px] text-faint pb-2 border-b border-line">Metrik</span>
-            <span className="text-[11px] text-faint pb-2 border-b border-line text-right">Asli</span>
-            <span className="text-[11px] text-faint pb-2 border-b border-line text-right">Simulasi</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line">Metrik</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line text-right">Asli</span>
+            <span className="text-[12px] text-faint pb-2 border-b border-line text-right">Simulasi</span>
             {rows.map(([k, a, b, f, money_]) => [
               <span key={k + 'k'} className="py-2 border-b border-line text-muted">{k}</span>,
               <span key={k + 'a'} className={`py-2 border-b border-line text-right num ${money_ ? pnlColor(a) : ''}`}>{f(a)}</span>,
@@ -105,15 +105,15 @@ export default function SimPanel({ trades, tags, startBal, cashflows, cur }) {
                   <XAxis dataKey="ts" type="number" scale="time" domain={['dataMin', 'dataMax']} tick={axis} tickLine={false} axisLine={false} minTickGap={40} tickFormatter={(v) => fmtDate(new Date(v).toISOString())} />
                   <YAxis tick={axis} tickLine={false} axisLine={false} width={46} tickFormatter={(v) => pct(v, 0)} />
                   <ReferenceLine y={0} stroke="var(--line)" />
-                  <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, fontSize: 12 }} labelFormatter={(v) => fmtDate(new Date(v).toISOString(), { year: 'numeric' })} formatter={(v, n) => [pct(v, 1, true), n === 'base' ? 'Asli' : 'Simulasi']} />
+                  <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, fontSize: 12 }} labelFormatter={(v) => fmtDate(new Date(v).toISOString(), { year: 'numeric' })} formatter={(v, n) => [pct(v, 1, true), n === 'base' ? 'Asli' : 'Simulasi']} />
                   <Line type="monotone" dataKey="base" stroke="var(--muted)" strokeWidth={1.5} dot={false} isAnimationActive={false} />
                   <Line type="monotone" dataKey="sim" stroke="var(--accent)" strokeWidth={2} dot={false} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           )}
-          <div className="flex gap-4 text-[11.5px] mt-2"><span className="text-muted">━ Asli</span><span className="text-accent">━ Simulasi</span></div>
-          <p className="text-[11.5px] text-faint mt-2">Simulasi memakai trade yang sama dengan aturan berbeda. Ini tidak memperhitungkan trade lain yang mungkin kamu ambil bila aturannya benar-benar dipakai.</p>
+          <div className="flex gap-4 text-[12.5px] mt-2"><span className="text-muted">━ Asli</span><span className="text-accent">━ Simulasi</span></div>
+          <p className="text-[12.5px] text-faint mt-2">Simulasi memakai trade yang sama dengan aturan berbeda. Ini tidak memperhitungkan trade lain yang mungkin kamu ambil bila aturannya benar-benar dipakai.</p>
         </Card>
       </div>
     </div>

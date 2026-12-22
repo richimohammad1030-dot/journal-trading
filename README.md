@@ -12,11 +12,13 @@ Jurnal trading pribadi yang terisi otomatis dari akun MetaTrader 5. Read-only, t
 | `PANDUAN-CLOUD.md` | Sync selalu on lewat GitHub Actions (tanpa laptop) |
 | `PANDUAN-BINANCE.md` | Menyambungkan akun Binance Futures (sync di Supabase) |
 | `supabase/functions/binance-sync/` | Edge Function sync Binance USDⓈ-M Futures |
+| `.github/workflows/` | `sync.yml` (agen jurnal, tiap 15 menit) dan `periksa.yml` (uji + build tiap perubahan) |
+| `CLAUDE.md` | Konteks proyek dan aturan tampilan untuk AI |
 
 ## Fitur
 
-- Sync otomatis dari MT5 (saat login Windows + tiap 15 menit), trade dari HP ikut tercatat
-- Ringkasan: balance, gain time-weighted, win rate, profit factor, drawdown, kurva pertumbuhan
+- Sync otomatis dari MT5 tiap 15 menit di cloud, trade dari HP ikut tercatat; gangguan sesaat diulang sendiri
+- Ringkasan: hasil bersih, saldo per akun, win rate, profit factor, drawdown, rekaman trading per hari
 - Kalender heatmap P/L, riwayat trade dengan filter
 - Detail trade: chart otomatis (eksekusi + konteks), MAE/MFE, efisiensi exit, tag otomatis
 - Analitik: Trader DNA (5 skor + grade), performa per kelompok, scatter MAE/MFE, simulasi "bagaimana jika"

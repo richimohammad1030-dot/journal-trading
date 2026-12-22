@@ -25,7 +25,7 @@ function ChartBlock({ t, accountId }) {
   return (
     <div className="card p-3">
       <div className="flex items-center justify-between mb-2 px-1">
-        <span className="text-[11.5px] text-muted font-medium">Chart otomatis</span>
+        <span className="text-[12.5px] text-muted font-medium">Chart otomatis</span>
         <Chips value={view} onChange={setView} options={[['exec', `Eksekusi${state.data?.exec ? ' ' + state.data.exec.tf : ''}`], ['ctx', `Konteks${state.data?.ctx ? ' ' + state.data.ctx.tf : ''}`]]} />
       </div>
       {state.loading ? <Skeleton className="h-[280px]" /> : state.error ? (
@@ -57,7 +57,7 @@ function Excursion({ t, cur }) {
   return (
     <div className="card p-4">
       <div className="flex items-baseline justify-between mb-4">
-        <span className="text-[11.5px] text-muted font-medium">Pergerakan selama posisi terbuka</span>
+        <span className="text-[12.5px] text-muted font-medium">Pergerakan selama posisi terbuka</span>
         {eff != null ? <span className={`text-[12px] ${effTone}`}>Efisiensi exit <b className="num">{pct(Math.min(eff, 1), 0)}</b></span> : t.net_pnl < 0 && mfe > 0 ? <span className="text-[12px] text-warn">Sempat untung <b className="num">{fmtU(mfe)}</b></span> : null}
       </div>
       <div className="relative h-3 rounded-full overflow-hidden bg-raised">
@@ -68,12 +68,12 @@ function Excursion({ t, cur }) {
         <div className="absolute -top-[18px] w-0.5 h-6 bg-muted" style={{ left: `${zero}%` }} />
         <div className="absolute -top-[20px] -translate-x-1/2 w-3 h-3 rotate-45 border-2 border-bg" style={{ left: `${Math.min(99, Math.max(1, exitPos))}%`, background: t.net_pnl >= 0 ? 'var(--up)' : 'var(--down)' }} />
       </div>
-      <div className="flex justify-between text-[10.5px] text-faint mt-2"><span>◂ melawan (MAE)</span><span>entry</span><span>mendukung (MFE) ▸</span></div>
+      <div className="flex justify-between text-[12.5px] text-faint mt-2"><span>◂ melawan (MAE)</span><span>entry</span><span>mendukung (MFE) ▸</span></div>
       <div className="grid grid-cols-2 gap-2 mt-3">
-        <div className="rounded-xl bg-raised p-2.5"><div className="text-[11px] text-muted">MAE (terjauh melawan)</div><div className="num text-[12.5px] text-down mt-0.5">{unit(mae, t.mae_amount, t.mae_r)}</div></div>
-        <div className="rounded-xl bg-raised p-2.5"><div className="text-[11px] text-muted">MFE (terjauh mendukung)</div><div className="num text-[12.5px] text-up mt-0.5">{unit(mfe, t.mfe_amount, t.mfe_r)}</div></div>
+        <div className="rounded-lg bg-raised p-2.5"><div className="text-[12px] text-muted">MAE (terjauh melawan)</div><div className="num text-[12.5px] text-down mt-0.5">{unit(mae, t.mae_amount, t.mae_r)}</div></div>
+        <div className="rounded-lg bg-raised p-2.5"><div className="text-[12px] text-muted">MFE (terjauh mendukung)</div><div className="num text-[12.5px] text-up mt-0.5">{unit(mfe, t.mfe_amount, t.mfe_r)}</div></div>
       </div>
-      <p className="text-[11.5px] text-faint mt-3">
+      <p className="text-[12.5px] text-faint mt-3">
         ◆ = posisi exit. {eff != null && eff < 0.3 && t.net_pnl > 0 ? 'Harga sempat bergerak jauh lebih menguntungkan dari titik exit.' : eff != null && eff >= 0.6 ? 'Exit mengambil sebagian besar pergerakan yang tersedia.' : t.net_pnl < 0 && mfe > Math.abs(move) ? 'Posisi sempat untung sebelum berbalik menjadi rugi.' : ''}
       </p>
     </div>
@@ -83,11 +83,15 @@ function Excursion({ t, cur }) {
 const dp = (v) => (v == null ? '–' : Math.abs(v) >= 1000 ? num(v, 2) : Math.abs(v) >= 10 ? num(v, 3) : num(v, 5))
 
 function Levels({ t }) {
+  // SL/TP yang berimpit dengan harga exit digabung ke label exit supaya tulisan tidak bertumpuk
+  const semua = [t.sl, t.tp, t.open_price, t.close_price].filter(Boolean).map(Number), lebar = Math.max(...semua) - Math.min(...semua)
+  const kena = (x) => x && Math.abs(+x - +t.close_price) < lebar * 0.12
+  const exit = kena(t.sl) ? 'Exit di SL' : kena(t.tp) ? 'Exit di TP' : 'Exit'
   const lv = [
-    t.sl && { k: 'SL', v: +t.sl, c: 'var(--down)' },
+    t.sl && !kena(t.sl) && { k: 'SL', v: +t.sl, c: 'var(--down)' },
     { k: 'Entry', v: +t.open_price, c: 'var(--muted)' },
-    { k: 'Exit', v: +t.close_price, c: t.net_pnl >= 0 ? 'var(--up)' : 'var(--down)' },
-    t.tp && { k: 'TP', v: +t.tp, c: 'var(--up)' },
+    { k: exit, v: +t.close_price, c: t.net_pnl >= 0 ? 'var(--up)' : 'var(--down)' },
+    t.tp && !kena(t.tp) && { k: 'TP', v: +t.tp, c: 'var(--up)' },
   ].filter(Boolean)
   const vals = lv.map((l) => l.v)
   const lo = Math.min(...vals), hi = Math.max(...vals)
@@ -96,15 +100,15 @@ function Levels({ t }) {
   const e = x(+t.open_price), c = x(+t.close_price)
   return (
     <div className="card p-4">
-      <div className="text-[11.5px] text-muted font-medium mb-7">Posisi harga</div>
+      <div className="text-[12.5px] text-muted font-medium mb-7">Posisi harga</div>
       <div className="relative h-2 rounded-full bg-raised">
         <div className="absolute h-2 rounded-full" style={{ left: `${Math.min(e, c)}%`, width: `${Math.abs(c - e)}%`, background: t.net_pnl >= 0 ? 'var(--up)' : 'var(--down)', opacity: 0.55 }} />
         {lv.map((l, i) => (
           <div key={l.k} className="absolute -translate-x-1/2" style={{ left: `${x(l.v)}%`, top: -4 }}>
             <div className="w-0.5 h-4 mx-auto rounded" style={{ background: l.c }} />
             <div className={`absolute whitespace-nowrap ${i % 2 ? 'top-5' : '-top-6'} ${x(l.v) > 80 ? 'right-0 translate-x-1' : x(l.v) < 20 ? 'left-0 -translate-x-1' : 'left-1/2 -translate-x-1/2'}`}>
-              <span className="text-[10.5px] font-semibold" style={{ color: l.c }}>{l.k}</span>
-              <span className="num text-[10px] text-faint ml-1">{dp(l.v)}</span>
+              <span className="text-[12.5px] font-semibold" style={{ color: l.c }}>{l.k}</span>
+              <span className="num text-[12.5px] text-faint ml-1">{dp(l.v)}</span>
             </div>
           </div>
         ))}
@@ -135,7 +139,7 @@ export default function TradeDetail({ t, cur, tags = [], accountId, onClose, onP
     ['Tiket posisi', `#${t.position_id}`, t.magic ? `Magic ${t.magic}` : null],
   ]
   return (
-    <Sheet open onClose={onClose} title={`${t.symbol} · ${t.direction.toUpperCase()}`}>
+    <Sheet open onClose={onClose} title={`${t.symbol}, ${t.direction === 'buy' ? 'Buy' : 'Sell'}`}>
       <div className="flex items-end justify-between mb-3">
         <div>
           <Pnl v={t.net_pnl} cur={cur} className="text-3xl font-semibold" />
@@ -147,7 +151,7 @@ export default function TradeDetail({ t, cur, tags = [], accountId, onClose, onP
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5 mb-4">
-        <Badge tone={t.direction === 'buy' ? 'up' : 'down'}>{t.direction === 'buy' ? 'Buy' : 'Sell'}</Badge>
+        <Badge>{t.direction === 'buy' ? 'Buy' : 'Sell'}</Badge>
         <Badge>Dari {SOURCE_LABEL[t.source] || t.source}</Badge>
         <Badge tone={t.close_reason === 'tp' ? 'up' : t.close_reason === 'sl' || t.close_reason === 'stop_out' ? 'down' : 'muted'}>{CLOSE_LABEL[t.close_reason] || t.close_reason}</Badge>
         {tags.map((k) => <Badge key={k} tone={TAGS[k].tone}>{TAGS[k].label}</Badge>)}
@@ -163,7 +167,7 @@ export default function TradeDetail({ t, cur, tags = [], accountId, onClose, onP
             <span className="text-[13px] text-muted">{k}</span>
             <span className="text-right">
               <span className="num text-[13px]">{v}</span>
-              {sub && <span className="block text-[11px] text-faint">{sub}</span>}
+              {sub && <span className="block text-[12px] text-faint">{sub}</span>}
             </span>
           </div>
         ))}

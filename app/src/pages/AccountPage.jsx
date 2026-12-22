@@ -31,10 +31,10 @@ function ShareCardInner({ account, demo }) {
       {demo ? (
         <a href="#/p/demo" className="text-[13px] text-accent font-semibold">Lihat contoh profil publik</a>
       ) : !link ? (
-        <button disabled={busy} onClick={run(async () => setLink(await upsertShareLink(account.id, { enabled: true, hide_amounts: true })))} className="rounded-xl bg-accent text-bg font-semibold text-[13px] px-4 py-2 disabled:opacity-50">Buat tautan profil</button>
+        <button disabled={busy} onClick={run(async () => setLink(await upsertShareLink(account.id, { enabled: true, hide_amounts: true })))} className="rounded-lg bg-accent text-bg font-semibold text-[13px] px-4 py-2 disabled:opacity-50">Buat tautan profil</button>
       ) : (
         <div className="space-y-3">
-          <div className={`rounded-xl border border-line px-3 py-2 text-[12px] num break-all ${link.enabled ? '' : 'opacity-50'}`}>{url(link.token)}</div>
+          <div className={`rounded-lg border border-line px-3 py-2 text-[12px] num break-all ${link.enabled ? '' : 'opacity-50'}`}>{url(link.token)}</div>
           <div className="flex flex-wrap gap-2">
             <button onClick={copy} disabled={!link.enabled} className="chip disabled:opacity-40">Salin tautan</button>
             <a href={`#/p/${link.token}`} className="chip">Buka</a>
@@ -42,7 +42,7 @@ function ShareCardInner({ account, demo }) {
             <button disabled={busy} onClick={run(async () => { await deleteShareLink(account.id); setLink(null) })} className="chip text-down">Hapus & buat ulang nanti</button>
           </div>
           <label htmlFor="hide-amounts" className="flex items-center justify-between gap-3 text-[13px]">
-            <span>Sembunyikan nominal uang<span className="block text-[11.5px] text-faint">Hasil tampil sebagai % dari modal; lot juga disembunyikan.</span></span>
+            <span>Sembunyikan nominal uang<span className="block text-[12.5px] text-faint">Hasil tampil sebagai % dari modal; lot juga disembunyikan.</span></span>
             <input id="hide-amounts" type="checkbox" className="w-5 h-5 accent-[var(--accent)]" checked={link.hide_amounts} disabled={busy}
               onChange={run(async () => setLink(await upsertShareLink(account.id, { hide_amounts: !link.hide_amounts })))} />
           </label>
@@ -61,13 +61,13 @@ export default function AccountPage({ ctx }) {
         <Card title="Akun tertaut">
           <div className="space-y-2">
             {accounts.length > 1 && (
-              <button onClick={() => setAccountId('all')} className={`w-full text-left rounded-xl border px-3.5 py-3 transition ${account.id === 'all' ? 'border-accent bg-accent/5' : 'border-line hover:bg-raised'}`}>
+              <button onClick={() => setAccountId('all')} className={`w-full text-left rounded-lg border px-3.5 py-3 transition ${account.id === 'all' ? 'border-accent bg-accent/5' : 'border-line hover:bg-raised'}`}>
                 <div className="font-semibold">Semua akun</div>
                 <div className="text-[12px] text-muted mt-0.5">{accounts.length} akun digabung · total {money(accounts.reduce((s, a) => s + (+a.balance || 0), 0), 'USD')}</div>
               </button>
             )}
             {accounts.map((a) => (
-              <button key={a.id} onClick={() => setAccountId(a.id)} className={`w-full text-left rounded-xl border px-3.5 py-3 transition ${a.id === account.id ? 'border-accent bg-accent/5' : 'border-line hover:bg-raised'}`}>
+              <button key={a.id} onClick={() => setAccountId(a.id)} className={`w-full text-left rounded-lg border px-3.5 py-3 transition ${a.id === account.id ? 'border-accent bg-accent/5' : 'border-line hover:bg-raised'}`}>
                 <div className="flex items-center justify-between">
                   <span className="font-semibold">{a.name || a.login}</span>
                   <Badge tone={a.is_real ? 'warn' : 'muted'}>{a.is_real ? 'Real' : 'Demo'}</Badge>
@@ -82,8 +82,8 @@ export default function AccountPage({ ctx }) {
           <Chips value={theme} onChange={setTheme} options={[['dark', 'Gelap'], ['light', 'Terang']]} />
           <p className="text-[12.5px] text-muted mt-3">Pasang di HP: buka alamat aplikasi di Chrome (Android) atau Safari (iPhone), lalu pilih <b>Tambahkan ke Layar Utama</b>.</p>
         </Card>
-        <Card title="Riwayat sync">
-          {runs.length === 0 ? <div className="text-sm text-muted">Belum ada sync. Jalankan sync agent di laptop.</div> : (
+        <Card title="Riwayat sinkron">
+          {runs.length === 0 ? <div className="text-sm text-muted">Belum ada catatan. Riwayat muncul setelah sinkron berikutnya.</div> : (
             <div className="divide-y divide-line -my-2">
               {runs.map((r, i) => (
                 <div key={i} className="flex justify-between py-2 text-[12.5px]">
@@ -96,7 +96,7 @@ export default function AccountPage({ ctx }) {
         </Card>
       </div>
       <div className="space-y-4">
-        <Card title="Deposit & withdrawal">
+        <Card title="Setoran dan penarikan">
           {cashflows.length === 0 ? <div className="text-sm text-muted">Belum ada.</div> : (
             <>
               <div className="flex justify-between text-[13px] mb-2">

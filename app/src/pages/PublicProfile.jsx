@@ -56,7 +56,7 @@ export default function PublicProfile({ token, demoData }) {
             <Badge tone={account.is_real ? 'warn' : 'muted'}>{account.is_real ? 'Akun real' : 'Akun demo'}</Badge>
           </div>
           <p className="text-[12.5px] text-muted mt-1">{account.broker} · leverage 1:{account.leverage} · {v.s.n} trade selama {months} bulan · diperbarui {ago(account.last_sync_at)}</p>
-          <p className="text-[11.5px] text-faint mt-2 max-w-2xl">Semua angka ditarik otomatis dari akun MT5 lewat akses read-only, bukan diketik manual. {hide && 'Nominal disembunyikan pemilik; hasil ditampilkan sebagai persen dari total modal yang disetor.'}</p>
+          <p className="text-[12.5px] text-faint mt-2 max-w-2xl">Semua angka ditarik otomatis dari akun MT5 lewat akses read-only, bukan diketik manual. {hide && 'Nominal disembunyikan pemilik; hasil ditampilkan sebagai persen dari total modal yang disetor.'}</p>
         </div>
       </header>
       <main className="max-w-5xl mx-auto px-4 py-4 space-y-4 pb-12">
@@ -75,7 +75,7 @@ export default function PublicProfile({ token, demoData }) {
           <Card><Calendar year={ym[0]} month={ym[1]} daily={v.daily} cur={cur} selected={null} onSelect={() => {}} onMonth={move} /></Card>
           <DnaPanel trades={v.trades} tags={v.tags} dna={v.dna} />
         </div>
-        <p className="text-[11px] text-faint text-center">Dibuat dengan Jurnal Trading · data read-only dari MT5 · bukan nasihat investasi</p>
+        <p className="text-[12px] text-faint text-center">Dibuat dengan Jurnal Trading · data read-only dari MT5 · bukan nasihat investasi</p>
       </main>
     </div>
   )

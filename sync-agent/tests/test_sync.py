@@ -9,7 +9,6 @@ from pathlib import Path
 os.environ["JURNAL_DATA_DIR"] = tempfile.mkdtemp()
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sync_agent as s  # noqa: E402
-from reconstruct import SymbolSpec  # noqa: E402,F401
 
 
 class MT5Palsu:
@@ -61,6 +60,16 @@ class Ketahanan(unittest.TestCase):
         s.requests.request = lambda *_, **__: n.append(1) or types.SimpleNamespace(status_code=401)
         s.http("GET", "x")
         self.assertEqual(len(n), 1)
+
+    def test_sl_tidak_hilang_di_sync_berikutnya(self):
+        class SB:
+            def select(self, _):
+                return [{"position_id": 78, "sl": None, "tp": None}, {"position_id": 78, "sl": 3721, "tp": 3470}, {"position_id": 78, "sl": 3700, "tp": 3470}]
+
+        mt5 = types.SimpleNamespace(history_orders_get=lambda **_: [types.SimpleNamespace(time_setup=1, position_id=78, ticket=78, sl=0.0, tp=0.0)])
+        log = s.sltp_from_log(SB(), "akun", [78])
+        h = s.position_hints(mt5, 78, {}, log)          # catatan sementara sudah kosong
+        self.assertEqual((h.sl, h.tp), (3721.0, 3470.0))
 
 
 if __name__ == "__main__":

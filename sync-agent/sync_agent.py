@@ -228,7 +228,24 @@ def symbol_spec(mt5, symbol: str, cache: dict) -> SymbolSpec:
     return cache[symbol]
 
 
-def position_hints(mt5, pid: int, sltp_seen: dict) -> PositionHints:
+def sltp_from_log(sb, account_id: str, pids: list[int]) -> dict:
+    """SL/TP pertama yang tidak kosong per posisi, dari tabel position_sltp_log: {"pid": {"sl":.., "tp":..}}.
+
+    Trade 7 hari terakhir dibangun ulang tiap sync. Dulu SL/TP hanya diambil dari catatan sementara yang dihapus begitu trade
+    pertama kali tersimpan, sehingga sync berikutnya menimpa SL menjadi kosong dan trade salah ditandai "Tanpa SL" (23 Des 2026)."""
+    out: dict = {}
+    for i in range(0, len(pids), 100):
+        ids = ",".join(str(int(x)) for x in pids[i:i + 100])
+        rows = sb.select(f"position_sltp_log?account_id=eq.{account_id}&position_id=in.({ids})&select=position_id,sl,tp&order=seen_at.asc")
+        for r in rows:
+            v = out.setdefault(str(r["position_id"]), {"sl": None, "tp": None})
+            for k in ("sl", "tp"):
+                if v[k] is None and r[k] is not None:
+                    v[k] = float(r[k])
+    return out
+
+
+def position_hints(mt5, pid: int, sltp_seen: dict, logged: dict | None = None) -> PositionHints:
     """SL/TP dari order pembuka; bila kosong, pakai SL/TP pertama yang terlihat saat posisi masih terbuka."""
     sl = tp = None
     orders = mt5.history_orders_get(position=pid) or ()
@@ -237,8 +254,9 @@ def position_hints(mt5, pid: int, sltp_seen: dict) -> PositionHints:
             sl = sl or (o.sl or None)
             tp = tp or (o.tp or None)
             break
-    seen = sltp_seen.get(str(pid))
-    if seen:
+    for seen in (sltp_seen.get(str(pid)), (logged or {}).get(str(pid))):
+        if not seen:
+            continue
         sl = sl or seen.get("sl") or None
         tp = tp or seen.get("tp") or None
     return PositionHints(sl=sl, tp=tp)
@@ -358,9 +376,11 @@ def sync_account(mt5, sb: Supabase, acc_cfg: dict, state: dict, full: bool, rech
         spec_cache: dict = {}
         sltp_seen = st.setdefault("sltp_seen", {})
         trades = []
-        for pid, pdeals in group_by_position(all_pos_deals).items():
+        per_posisi = group_by_position(all_pos_deals)
+        logged = sltp_from_log(sb, account_id, list(per_posisi)) if per_posisi else {}
+        for pid, pdeals in per_posisi.items():
             sym = pdeals[0].symbol
-            t = build_trade(pdeals, symbol_spec(mt5, sym, spec_cache), position_hints(mt5, pid, sltp_seen))
+            t = build_trade(pdeals, symbol_spec(mt5, sym, spec_cache), position_hints(mt5, pid, sltp_seen, logged))
             if t:
                 t["account_id"] = account_id
                 t["updated_at"] = iso(time.time())
@@ -411,14 +431,14 @@ def sync_account(mt5, sb: Supabase, acc_cfg: dict, state: dict, full: bool, rech
                 "profit": p.profit, "swap": p.swap, "magic": p.magic, "source": src,
             })
             prev = sltp_seen.get(str(p.ticket))
-            if prev is None or prev.get("sl") != (p.sl or None) or prev.get("tp") != (p.tp or None):
-                sb.insert("position_sltp_log", {"account_id": account_id, "position_id": p.ticket,
-                                                "sl": p.sl or None, "tp": p.tp or None})
-            if prev is None:
-                sltp_seen[str(p.ticket)] = {"sl": p.sl or None, "tp": p.tp or None}
-            else:  # simpan SL/TP pertama yang tidak kosong
-                prev["sl"] = prev.get("sl") or p.sl or None
-                prev["tp"] = prev.get("tp") or p.tp or None
+            now_sl, now_tp = p.sl or None, p.tp or None
+            # log hanya saat berubah dari yang TERAKHIR terlihat (dulu dibandingkan dengan yang pertama -> baris sama tiap 15 menit)
+            if prev is None or (prev.get("last_sl", prev.get("sl")), prev.get("last_tp", prev.get("tp"))) != (now_sl, now_tp):
+                sb.insert("position_sltp_log", {"account_id": account_id, "position_id": p.ticket, "sl": now_sl, "tp": now_tp})
+            prev = sltp_seen.setdefault(str(p.ticket), {"sl": None, "tp": None})
+            prev["sl"] = prev.get("sl") or now_sl   # SL/TP pertama yang tidak kosong
+            prev["tp"] = prev.get("tp") or now_tp
+            prev["last_sl"], prev["last_tp"] = now_sl, now_tp
         if pos_rows:
             sb.upsert("open_positions", pos_rows, on_conflict="account_id,ticket")
 

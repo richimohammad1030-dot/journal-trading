@@ -243,13 +243,13 @@ export default function App() {
 
       {/* Bilah atas (layar lebar): judul, lalu satu baris penyaring untuk seluruh halaman */}
       <div className="no-print hidden md:block sticky top-0 z-30 bg-bg border-b border-line">
-        <div className="max-w-[1760px] mx-auto px-5 h-[52px] flex items-center gap-2">
-          <h1 className="text-[17px] font-bold mr-auto" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
+        <div className="max-w-[1760px] mx-auto px-5 h-[52px] flex items-center gap-2 max-lg:px-3 max-lg:gap-1.5">
+          <h1 className="text-[17px] font-bold mr-auto max-lg:hidden" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
           {pakaiPasar && <div className="seg hidden lg:inline-flex" role="group" aria-label="Pasar">{MARKETS.map(([id, l]) => <button key={id} data-on={mkt === id} disabled={id !== 'all' && ctx && !ctx.marketCounts[id]} onClick={() => setMarket(id)}>{id === 'all' ? 'Semua' : l}</button>)}</div>}
           {pakaiPasar && <Pilih className="lg:hidden" label="Pasar" value={mkt} onChange={setMarket} options={pasarOptions} />}
           {pakaiPeriode && <Pilih label="Periode" value={period} onChange={changePeriod} options={PERIODE} />}
           {pakaiPeriode && period === 'custom' && <Tanggal v={rentang} onChange={setRentang} />}
-          {accounts?.length > 1 && <Pilih className="max-w-[210px]" label="Akun" value={accValue} onChange={setAccountId} options={accOptions} />}
+          {accounts?.length > 1 && <Pilih className="max-w-[210px] max-lg:max-w-[120px]" label="Akun" value={accValue} onChange={setAccountId} options={accOptions} />}
           <button onClick={toggleSamar} aria-pressed={samar} className="chip h-[34px] !px-2" aria-label={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'} title={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'}><Icon d={samar ? I.eyeoff : I.eye} className="w-[18px] h-[18px]" /></button>
           <button onClick={balikTema} className="chip h-[34px] !px-2" aria-label={tema === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'} title={tema === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'}><Icon d={tema === 'dark' ? I.sun : I.moon} className="w-[18px] h-[18px]" /></button>
           <button onClick={() => setPalette(true)} className="chip h-[34px] !px-2 flex items-center gap-2" aria-label="Cari trade atau halaman" title="Cari (Ctrl K)"><Icon d={I.search} className="w-[18px] h-[18px]" /><span className="hidden xl:inline text-[12.5px]">Ctrl K</span></button>

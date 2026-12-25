@@ -208,7 +208,7 @@ export default function Overview({ ctx }) {
         ['Setoran bersih', money(pm.deposits + pm.withdrawals, cur), `Masuk ${money(pm.deposits, cur)}, keluar ${money(-pm.withdrawals, cur)}`],
       ]} />
 
-      <div className="grid 2xl:grid-cols-2 gap-3 items-start"><Akun ctx={ctx} /><Posisi positions={positions} cur={cur} sync={account.last_sync_at} /></div>
+      <div className="grid min-[2000px]:grid-cols-2 gap-3 items-start"><Akun ctx={ctx} /><Posisi positions={positions} cur={cur} sync={account.last_sync_at} /></div>
 
       <div className="grid xl:grid-cols-[minmax(0,1fr)_316px] gap-3 items-start">
         <div className="space-y-3">

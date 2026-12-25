@@ -4,8 +4,8 @@ const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 
 const pad = (n) => String(n).padStart(2, '0')
 const short = (v) => {
   const a = Math.abs(v)
-  const s = a >= 10000 ? (a / 1000).toFixed(0) + 'k' : a >= 1000 ? (a / 1000).toFixed(1) + 'k' : a >= 100 ? a.toFixed(0) : a.toFixed(1)
-  return (v < 0 ? '−' : '+') + s
+  const s = a >= 10000 ? (a / 1000).toFixed(0) + 'k' : a >= 1000 ? (a / 1000).toFixed(1) + 'k' : a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)
+  return (a < 0.005 ? '' : v < 0 ? '−' : '+') + s
 }
 const bulat = (v) => (Math.abs(v) >= 10 && Math.abs(v) < 1000 ? (v < 0 ? '−' : '+') + Math.round(Math.abs(v)) : short(v))
 
@@ -19,13 +19,13 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
   for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
   const key = (d) => `${year}-${pad(month + 1)}-${pad(d)}`
   const monthDays = Array.from({ length: days }, (_, i) => daily.get(key(i + 1))).filter(Boolean)
-  const maxAbs = Math.max(1, ...monthDays.map((d) => Math.abs(d.pnl)))
+  const maxAbs = Math.max(0.01, ...monthDays.map((d) => Math.abs(d.pnl)))
   const total = monthDays.reduce((s, d) => s + d.pnl, 0)
   const greenDays = monthDays.filter((d) => d.pnl > 0).length
   const todayKey = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 
   const shade = (pnl) => {
-    const a = 0.12 + 0.55 * Math.min(1, Math.abs(pnl) / maxAbs)
+    const a = 0.09 + 0.25 * Math.min(1, Math.abs(pnl) / maxAbs)
     return { background: `color-mix(in oklab, ${pnl >= 0 ? 'var(--up)' : 'var(--down)'} ${Math.round(a * 100)}%, transparent)` }
   }
 
@@ -61,7 +61,7 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
                 return (
                   <button
                     key={i} onClick={() => onSelect(sel ? null : k)}
-                    className={`${ringkas ? 'h-[46px]' : 'aspect-square md:aspect-[1.25]'} rounded-md p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/40'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
+                    className={`${ringkas ? 'h-[50px]' : 'aspect-square md:aspect-[1.25]'} rounded-md p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/40'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
                     style={v ? shade(v.pnl) : undefined}
                   >
                     <span className={`text-[11px] leading-none ${v ? 'text-ink/80' : 'text-faint'}`}>{d}</span>

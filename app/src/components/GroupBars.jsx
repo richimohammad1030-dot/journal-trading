@@ -13,7 +13,7 @@ export default function GroupBars({ rows, cur, onPick, active }) {
             <span className="min-w-0"><span className={`block text-[14px] truncate ${active === r.id && active ? 'text-accent font-semibold' : 'font-medium'}`}>{r.key}</span>
               <span className="block tabel text-[12.5px] text-faint num whitespace-nowrap">{r.n ? `${r.n} trade, menang ${pct(r.winRate, 0)}` : 'Belum ada trade'}</span></span>
             <span className="dua-arah block">{r.n > 0 && <i className={r.net >= 0 ? 'naik' : 'turun'} style={{ width: `${Math.max(1, w)}%` }} />}</span>
-            <span className={`num text-right text-[14px] font-semibold ${pnlColor(r.net)}`}>{r.n ? money(r.net, cur, { sign: true }) : '–'}</span>
+            <span className={`num text-right text-[14px] font-semibold ${Math.abs(r.net || 0) < 0.005 ? 'text-muted' : pnlColor(r.net)}`}>{r.n ? money(r.net, cur, { sign: true }) : '–'}</span>
           </El>
         )
       })}

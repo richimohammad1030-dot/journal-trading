@@ -18,7 +18,7 @@ function Kalimat({ s, cur }) {
   return (
     <p className="text-[15px] md:text-[16.5px] leading-relaxed text-muted max-w-[54ch]">
       <span className="text-ink num">{s.n} trade</span> selesai, <span className="text-ink num">{pct(s.winRate, 0)}</span> berakhir untung.{' '}
-      {pf === Infinity ? 'Belum ada trade yang rugi.' : pf != null && isFinite(pf) && <>Setiap $1 yang hilang di trade rugi diimbangi <span className={`num font-semibold ${pf >= 1 ? 'text-up' : 'text-down'}`}>{money(pf, cur)}</span> dari trade untung.</>}
+      {pf === Infinity ? 'Belum ada trade yang rugi.' : pf != null && isFinite(pf) && <>Setiap $1 yang hilang di trade rugi diimbangi <span className={`num font-semibold text-ink`}>{money(pf, cur)}</span> dari trade untung.</>}
     </p>
   )
 }
@@ -91,7 +91,6 @@ function Posisi({ positions, cur }) {
 export default function Overview({ ctx }) {
   const { account, s, pm, trades, allTrades, accountTrades, positions, tags, openTrade, go, dna, curve, market, setMarket, range, period } = ctx
   const cur = account.currency
-  const [groupBy, setGroupBy] = useState('session')
   const now = new Date(Date.now() + 7 * 3600e3)
   const [ym, setYm] = useState([now.getUTCFullYear(), now.getUTCMonth()])
   const move = (d) => setYm(([y, m]) => { const n = new Date(Date.UTC(y, m + d, 1)); return [n.getUTCFullYear(), n.getUTCMonth()] })
@@ -103,9 +102,8 @@ export default function Overview({ ctx }) {
     const x = summarize(ts)
     return { id, key: l, n: ts.length, net: ts.reduce((a, t) => a + +t.net_pnl, 0), winRate: x.winRate }
   }), [accountTrades, range])
-  const groups = useMemo(() => groupBy === 'session'
-    ? breakdown(trades, (t) => session(t.open_time), SESSIONS)
-    : breakdown(trades, (t) => t.symbol).slice(0, 6), [trades, groupBy])
+  const bySession = useMemo(() => breakdown(trades, (t) => session(t.open_time), SESSIONS), [trades])
+  const bySymbol = useMemo(() => breakdown(trades, (t) => t.symbol).slice(0, 5), [trades])
   const recent = useMemo(() => trades.slice(-8).reverse(), [trades])
   const pf = s.profitFactor === Infinity ? '∞' : num(s.profitFactor, 2)
   const openDay = (list) => list?.length && openTrade(list[0], list)
@@ -116,7 +114,7 @@ export default function Overview({ ctx }) {
       <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)] gap-6 lg:gap-12 items-end pt-1">
         <div>
           <div className="text-[14px] text-muted">Hasil bersih {PERIODE[period] || ''}{market !== 'all' ? `, pasar ${MARKETS.find((m) => m[0] === market)?.[1]}` : ''}</div>
-          <div className={`angka text-[clamp(46px,12vw,84px)] mt-2.5 mb-4 ${pnlColor(s.net)}`}>{money(s.net || 0, cur, { sign: true })}</div>
+          <div className="angka text-[clamp(40px,10vw,56px)] mt-2.5 mb-4">{money(s.net || 0, cur, { sign: true })}</div>
           {s.n > 0 && <Kalimat s={s} cur={cur} />}
         </div>
         <Akun ctx={ctx} />
@@ -128,34 +126,31 @@ export default function Overview({ ctx }) {
         <>
           <Pita items={[
             ['Win rate', pct(s.winRate, 1), `${s.wins} untung, ${s.losses} rugi`],
-            ['Profit factor', pf, s.profitFactor >= 1.5 ? 'Sehat, di atas 1,5' : s.profitFactor >= 1 ? 'Tipis, sasaran 1,5' : 'Rugi, di bawah 1', s.profitFactor < 1 ? 'text-down' : ''],
-            ['Rata-rata per trade', money(s.expectancy, cur, { sign: true }), s.avgR != null ? `${s.avgR > 0 ? '+' : ''}${num(s.avgR, 2)}R` : 'Tanpa data SL', pnlColor(s.expectancy)],
+            ['Profit factor', pf, s.profitFactor >= 1.5 ? 'Sehat, di atas 1,5' : s.profitFactor >= 1 ? 'Tipis, sasaran 1,5' : 'Rugi, di bawah 1'],
+            ['Rata-rata per trade', money(s.expectancy, cur, { sign: true }), s.avgR != null ? `${s.avgR > 0 ? '+' : ''}${num(s.avgR, 2)}R` : 'Tanpa data SL'],
             ['Sekali untung', money(s.avgWin, cur, { sign: true }), `Sekali rugi ${money(s.avgLoss, cur, { sign: true })}`],
-            ['Drawdown terdalam', pct(pm.maxDD, 1), pm.gain != null && market === 'all' ? `Pertumbuhan ${pct(pm.gain, 1, true)}` : 'Dari puncak saldo', 'text-down'],
+            ['Drawdown terdalam', pct(pm.maxDD, 1), pm.gain != null && market === 'all' ? `Pertumbuhan ${pct(pm.gain, 1, true)}` : 'Dari puncak saldo'],
             ['Rugi beruntun', `${s.maxLossStreak}×`, `Untung beruntun ${s.maxWinStreak}×`],
           ]} />
 
-          <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-5 md:gap-6 items-stretch">
-            <Rekaman trades={trades} curve={curve} range={range} cur={cur} filtered={market !== 'all'} onDay={openDay} />
-            <div className="flex flex-col gap-5 md:gap-6">
-            <section className="card p-4 md:p-5 xl:grow">
-              <Calendar ringkas year={ym[0]} month={ym[1]} daily={daily} cur={cur} onMonth={move} onSelect={(k) => openDay(daily.get(k)?.trades)} />
-              <p className="text-[12.5px] text-faint mt-3">Pilih satu hari untuk membuka trade-nya.</p>
-            </section>
-            {positions.length > 0 && <Posisi positions={positions} cur={cur} />}
-            </div>
-          </div>
-
           <div className="grid xl:grid-cols-[minmax(0,1fr)_380px] gap-5 md:gap-6 items-start">
-            <section className="card overflow-hidden">
+            <div className="space-y-5 md:space-y-6">
+              <Rekaman trades={trades} curve={curve} range={range} cur={cur} filtered={market !== 'all'} onDay={openDay} />
+              <section className="card overflow-hidden">
               <div className="flex items-baseline justify-between px-4 md:px-5 pt-4 pb-2">
                 <h2 className="judul">Trade terakhir</h2>
                 <button onClick={() => go('trade')} className="text-[13.5px] text-accent font-medium hover:underline">Buka semua trade</button>
               </div>
               <TradeTable ringkas list={recent} cur={cur} tags={tags} onOpen={(t) => openTrade(t)} />
             </section>
-
-            {dna ? (
+            </div>
+            <div className="space-y-5 md:space-y-6">
+              <section className="card p-4 md:p-5">
+              <Calendar ringkas year={ym[0]} month={ym[1]} daily={daily} cur={cur} onMonth={move} onSelect={(k) => openDay(daily.get(k)?.trades)} />
+              <p className="text-[12.5px] text-faint mt-3">Pilih satu hari untuk membuka trade-nya.</p>
+            </section>
+              {positions.length > 0 && <Posisi positions={positions} cur={cur} />}
+              {dna ? (
               <section className="card p-4 md:p-5">
                 <div className="flex items-baseline justify-between mb-3">
                   <h2 className="judul">Trader DNA</h2>
@@ -177,19 +172,21 @@ export default function Overview({ ctx }) {
                 <button onClick={openDna} className="text-[13.5px] text-accent font-medium hover:underline mt-3">Buka rincian skor</button>
               </section>
             ) : <section className="card p-4 md:p-5 text-[14px] text-muted"><h2 className="judul text-ink mb-1">Trader DNA</h2>Skor muncul setelah 30 trade di periode ini.</section>}
+            </div>
           </div>
 
-          <div className="grid md:grid-cols-2 gap-5 md:gap-6 items-start">
+          <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6 items-start">
             <section className="card p-4 md:p-5">
               <h2 className="judul mb-1.5">Hasil per pasar</h2>
               <GroupBars rows={byMarket} cur={cur} active={market === 'all' ? null : market} onPick={(id) => setMarket(market === id ? 'all' : id)} />
             </section>
             <section className="card p-4 md:p-5">
-              <div className="flex items-center justify-between gap-2 mb-1.5">
-                <h2 className="judul">Hasil per {groupBy === 'session' ? 'sesi' : 'pair'}</h2>
-                <div className="seg">{[['session', 'Sesi'], ['symbol', 'Pair']].map(([id, l]) => <button key={id} className="!py-1" data-on={groupBy === id} onClick={() => setGroupBy(id)}>{l}</button>)}</div>
-              </div>
-              <GroupBars rows={groups} cur={cur} />
+              <h2 className="judul mb-1.5">Hasil per sesi</h2>
+              <GroupBars rows={bySession} cur={cur} />
+            </section>
+            <section className="card p-4 md:p-5">
+              <h2 className="judul mb-1.5">Hasil per pair</h2>
+              <GroupBars rows={bySymbol} cur={cur} />
             </section>
           </div>
         </>

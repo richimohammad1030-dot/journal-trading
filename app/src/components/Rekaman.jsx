@@ -59,7 +59,7 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
 
   if (!d) return null
   const hp = w < 560
-  const L = 8, R = hp ? 46 : 58, T = 14, H1 = hp ? 176 : 262, GAP = 24, H2 = hp ? 76 : 116, B = 24
+  const L = 8, R = hp ? 46 : 58, T = 14, H1 = hp ? 176 : 250, GAP = 24, H2 = hp ? 76 : 96, B = 24
   const H = T + H1 + GAP + H2 + B
   const iw = Math.max(10, w - L - R), dw = iw / d.n
   const x = (i) => L + (i + 0.5) * dw
@@ -94,7 +94,7 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
   const tgl = (b) => (d.lebar === 1 ? fmtDate(new Date(b.from).toISOString(), { weekday: 'long', month: 'long' }) : `Pekan ${fmtDate(new Date(b.from).toISOString())}`)
 
   return (
-    <section className="card p-4 md:p-5 h-full flex flex-col">
+    <section className="card p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
         <h2 className="judul mr-auto">Rekaman trading</h2>
         {!filtered && <div className="seg">{MODES.map(([id, l]) => <button key={id} data-on={m === id} onClick={() => setMode(id)}>{l}</button>)}</div>}

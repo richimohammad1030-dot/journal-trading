@@ -23,7 +23,7 @@
 :root, [data-theme="dark"] {
   --bg: #111726; --surface: #171f31; --raised: #212b42; --line: #2c3852;
   --ink: #edf1f9; --muted: #aab6cd; --faint: #8593af;
-  --up: #22b3a0; --down: #ee6450; --accent: #a9beff; --warn: #f0b550;
+  --up: #38aa99; --down: #e06a59; --accent: #a9beff; --warn: #f0b550;
   color-scheme: dark;
 }
 [data-theme="light"] {

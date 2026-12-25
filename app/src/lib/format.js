@@ -8,10 +8,10 @@ export function money(v, cur = 'USD', { sign = false, compact = false } = {}) {
   if (compact) opts.notation = 'compact'
   let s
   try { s = new Intl.NumberFormat('en-US', opts).format(Math.abs(v)) } catch { s = Math.abs(v).toFixed(2) }
-  const pre = v < 0 ? '−' : sign && v > 0 ? '+' : ''
+  const pre = Math.abs(v) < 0.005 && !compact ? '' : v < 0 ? '−' : sign && v > 0 ? '+' : ''
   return pre + s
 }
-export const num = (v, d = 2) => v == null || !isFinite(v) ? '–' : v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })
+export const num = (v, d = 2) => v == null || !isFinite(v) ? '–' : (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d })
 export const pct = (v, d = 1, sign = false) => v == null || !isFinite(v) ? '–' : (v < 0 ? '−' : sign && v > 0 ? '+' : '') + Math.abs(v * 100).toFixed(d) + '%'
 export const signed = (v, d = 1) => v == null || !isFinite(v) ? '–' : (v < 0 ? '−' : v > 0 ? '+' : '') + Math.abs(v).toFixed(d)
 

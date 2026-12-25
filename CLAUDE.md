@@ -42,11 +42,12 @@ MT5 ──> sync-agent (Python). Utama: GitHub Actions Windows (.github/workflow
 | `app/src/pages/` | Ringkasan, Kalender, Trade, Analitik, Rapor, Akun, Login, SetPassword, PublicProfile (`#/p/<token>`) |
 | `app/src/lib/` | `data.js` (query Supabase), `stats.js`, `dna.js`, `sim.js`, `reports.js`, `bars.js`, `format.js` |
 
-Stack app: React 19, Vite 8, Tailwind v4, vite-plugin-pwa, recharts, lightweight-charts v5 (lazy, `localization.locale='en-US'`). Tema memakai CSS variables + `data-theme`.
+Stack app: React 19, Vite 8, Tailwind v4, vite-plugin-pwa, recharts, lightweight-charts v5 (lazy, `localization.locale='en-US'`). Tema memakai CSS variables + `data-theme`. PWA memperbarui diri: `main.jsx` memeriksa versi baru saat dibuka, tiap 30 menit, dan saat aplikasi dibuka lagi, lalu memuat ulang.
 
 ### Aturan tampilan (desain ulang 23 Des 2026)
 - Huruf: hanya Archivo (sumbu lebar: melebar `.angka` untuk angka utama, merapat `.tabel` untuk tabel). Minimum 11,5 px.
 - Hijau toska `--up` dan merah bata `--down` HANYA untuk untung/rugi dan status; biru `--accent` untuk navigasi, pilihan, dan garis kumulatif. Pasangan warna sudah lolos uji buta warna di tema gelap dan terang; arah selalu ditandai juga dengan +/− dan posisi terhadap garis nol.
+- Richi tidak suka tampilan norak (26 Des 2026): angka utama dan pita angka berwarna netral; warna untung/rugi hanya di daftar, kalender (tipis), dan grafik.
 - Panel datar bergaris tipis, tanpa bayangan, gradien, cahaya, atau animasi masuk. Gerak hanya untuk pindah tab dan membuka lembar.
 - Arah Buy/Sell ditulis netral (bukan hijau/merah) supaya tidak tertukar dengan untung/rugi.
 

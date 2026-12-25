@@ -86,6 +86,7 @@ Tabel: `accounts`, `deals`, `trades`, `cashflows`, `open_positions`, `position_s
 
 ## Deploy
 - App: `cd app && npm install && npm run build`, lalu unggah `app/dist` ke Netlify (manual). `netlify.toml` sudah siap bila situs disambungkan ke repo ini, sehingga tiap push ke main terbit sendiri.
+- **Hemat kredit Netlify:** paket gratis 300 kredit per bulan (periode mulai tanggal 3), tiap rilis produksi 15 kredit. Kredit habis = rilis ditolak, dan situs bisa dijeda. Kumpulkan perubahan, uji lokal, baru rilis sekali. Bila situs disambungkan ke repo, setiap push memakan 15 kredit.
 - Sync cloud: lihat `PANDUAN-CLOUD.md` (secrets, cron-job.org, mode full/rechart lewat Run workflow).
 - Sync laptop (cadangan): lihat `PANDUAN-SETUP.md`. Copy di laptop: `C:\Users\USER\Documents\JurnalTrading`.
 

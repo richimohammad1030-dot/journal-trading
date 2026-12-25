@@ -3,9 +3,9 @@ import { money, pnlColor } from '../lib/format'
 
 export function Card({ title, action, children, className = '', pad = true }) {
   return (
-    <section className={`card ${pad ? 'p-4 md:p-5' : ''} ${className}`}>
+    <section className={`card ${pad ? 'p-3.5 md:p-4' : ''} ${className}`}>
       {(title || action) && (
-        <div className={`flex items-center justify-between gap-3 ${pad ? 'mb-3' : 'px-4 md:px-5 pt-4 mb-2'}`}>
+        <div className={`flex items-center justify-between gap-3 ${pad ? 'mb-2.5' : 'px-3.5 md:px-4 pt-3 mb-1.5'}`}>
           <h2 className="judul">{title}</h2>
           {action}
         </div>
@@ -60,7 +60,7 @@ export function Sheet({ open, onClose, children, title }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-stretch md:justify-end">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
-      <div className="sheet-in relative w-full md:w-[460px] max-h-[92vh] md:max-h-none md:h-full overflow-y-auto bg-bg border-t md:border-t-0 md:border-l border-line rounded-t-2xl md:rounded-none sheet-pop safe-b">
+      <div className="sheet-in relative w-full md:w-[520px] max-h-[92vh] md:max-h-none md:h-full overflow-y-auto bg-bg border-t md:border-t-0 md:border-l border-line rounded-t-2xl md:rounded-none sheet-pop safe-b">
         <div className="sticky top-0 z-10 bg-bg/95 backdrop-blur px-4 pt-3 pb-2 border-b border-line">
           <div className="md:hidden mx-auto mb-2 h-1 w-10 rounded-full bg-line" />
           <div className="flex items-center justify-between">

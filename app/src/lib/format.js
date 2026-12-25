@@ -1,7 +1,13 @@
 export const TZ = 'Asia/Jakarta'
 
+// Sembunyikan nominal (tombol mata di bilah atas): semua uang tampil sebagai titik
+let samar = false
+export const setSamar = (v) => { samar = v }
+export const isSamar = () => samar
+
 export function money(v, cur = 'USD', { sign = false, compact = false } = {}) {
   if (v == null || Number.isNaN(v)) return '–'
+  if (samar) return '•••'
   // Stablecoin (USDT/USDC) ditampilkan seperti dolar
   const c = /^(USDT|USDC|BUSD|FDUSD)$/.test(cur || '') ? 'USD' : cur || 'USD'
   const opts = { style: 'currency', currency: c, maximumFractionDigits: compact && Math.abs(v) >= 1000 ? 1 : 2, minimumFractionDigits: compact ? 0 : 2 }

@@ -1,8 +1,9 @@
-import { money, pnlColor } from '../lib/format'
+import { isSamar, money, pnlColor } from '../lib/format'
 
 const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 const pad = (n) => String(n).padStart(2, '0')
 const short = (v) => {
+  if (isSamar()) return '•••'
   const a = Math.abs(v)
   const s = a >= 10000 ? (a / 1000).toFixed(0) + 'k' : a >= 1000 ? (a / 1000).toFixed(1) + 'k' : a >= 100 ? a.toFixed(0) : a >= 10 ? a.toFixed(1) : a.toFixed(2)
   return (a < 0.005 ? '' : v < 0 ? '−' : '+') + s
@@ -25,22 +26,22 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
   const todayKey = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
 
   const shade = (pnl) => {
-    const a = 0.09 + 0.25 * Math.min(1, Math.abs(pnl) / maxAbs)
+    const a = 0.1 + 0.36 * Math.min(1, Math.abs(pnl) / maxAbs)
     return { background: `color-mix(in oklab, ${pnl >= 0 ? 'var(--up)' : 'var(--down)'} ${Math.round(a * 100)}%, transparent)` }
   }
 
   const kolom = ringkas ? 'grid-cols-7' : 'grid-cols-[repeat(7,minmax(0,1fr))_minmax(0,1.15fr)]'
   return (
     <div>
-      <div className="flex items-center justify-between mb-3 gap-2">
-        <button className="w-9 h-9 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(-1)} aria-label="Bulan sebelumnya">‹</button>
+      <div className="flex items-center justify-between mb-2 gap-2">
+        <button className="w-8 h-8 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(-1)} aria-label="Bulan sebelumnya">‹</button>
         <div className="text-center">
           <div className="judul">{MONTHS[month]} {year}</div>
           <div className="text-[12.5px] text-muted">
             <span className={`num ${pnlColor(total)}`}>{cur ? money(total, cur, { sign: true }) : `${total >= 0 ? '+' : '−'}${Math.abs(total).toFixed(2)}% modal`}</span>, {greenDays} dari {monthDays.length} hari untung
           </div>
         </div>
-        <button className="w-9 h-9 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(1)} aria-label="Bulan berikutnya">›</button>
+        <button className="w-8 h-8 rounded-lg border border-line hover:bg-raised text-muted shrink-0" onClick={() => onMonth(1)} aria-label="Bulan berikutnya">›</button>
       </div>
 
       <div className={`grid ${kolom} gap-1 text-[12px] text-faint mb-1 text-center`}>
@@ -61,7 +62,7 @@ export default function Calendar({ year, month, daily, cur, selected, onSelect, 
                 return (
                   <button
                     key={i} onClick={() => onSelect(sel ? null : k)}
-                    className={`${ringkas ? 'h-[50px]' : 'aspect-square md:aspect-[1.25]'} rounded-md p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/40'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
+                    className={`${ringkas ? 'h-[42px]' : 'aspect-square md:aspect-auto md:h-[74px]'} rounded-md p-1 flex flex-col justify-between text-left transition ring-inset ${sel ? 'ring-2 ring-ink' : ''} ${v ? '' : 'bg-raised/40'} ${k === todayKey ? 'outline outline-1 outline-muted/60' : ''}`}
                     style={v ? shade(v.pnl) : undefined}
                   >
                     <span className={`text-[11px] leading-none ${v ? 'text-ink/80' : 'text-faint'}`}>{d}</span>

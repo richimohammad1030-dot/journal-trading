@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { supabase, loadAccounts, loadAllData, accountsToUsd, demoData, demoPublicProfile } from './lib/data'
 import { traderDNA } from './lib/dna'
 import { PERIODS, buildCurve, computeTags, periodMetrics, periodRange, summarize } from './lib/stats'
 import { MARKETS, market as marketOf } from './lib/markets'
-import { ago } from './lib/format'
+import { ago, setSamar } from './lib/format'
 import { I, Icon } from './components/icons'
 import { Skeleton, Empty } from './components/ui'
 import TradeDetail from './components/TradeDetail'
@@ -38,6 +38,12 @@ const Pilih = ({ label, value, onChange, options, className = '' }) => (
     {options.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
   </select>
 )
+const TEMA = [['dark', 'Gelap'], ['light', 'Terang'], ['system', 'Otomatis']]
+/** Rentang tanggal sendiri (WIB, kedua tanggal ikut dihitung) */
+const Tanggal = ({ v, onChange }) => (<>
+  <input type="date" aria-label="Dari tanggal" className="pilih" value={v[0]} max={v[1] || undefined} onChange={(e) => onChange([e.target.value, v[1]])} />
+  <input type="date" aria-label="Sampai tanggal" className="pilih" value={v[1]} min={v[0] || undefined} onChange={(e) => onChange([v[0], e.target.value])} />
+</>)
 const PERIODE = PERIODS.map(([id, l]) => [id, id === 'all' ? 'Semua waktu' : l])
 
 export default function App() {
@@ -48,6 +54,10 @@ export default function App() {
   const [route, setRoute] = useState(routeFromHash)
   const [theme, setThemeState] = useState(() => store.get('theme', 'dark'))
   const [period, setPeriod] = useState(() => store.get('period', 'all'))
+  const [rentang, setRentangState] = useState(() => { try { return JSON.parse(store.get('rentang', '["",""]')) } catch { return ['', ''] } })
+  const [samar, setSamarState] = useState(() => store.get('samar', '0') === '1')
+  const [gelapSistem, setGelapSistem] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  setSamar(samar) // dibaca money() di semua halaman
   const [mkt, setMktState] = useState(() => store.get('market', 'all'))
   const [collapsed, setCollapsedState] = useState(() => store.get('sidebar', '0') === '1')
   const [accounts, setAccounts] = useState(null)
@@ -58,7 +68,19 @@ export default function App() {
   const [palette, setPalette] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
 
-  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  const tema = theme === 'system' ? (gelapSistem ? 'dark' : 'light') : theme
+  useEffect(() => {
+    const q = matchMedia('(prefers-color-scheme: dark)'), f = () => setGelapSistem(q.matches)
+    q.addEventListener('change', f)
+    return () => q.removeEventListener('change', f)
+  }, [])
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = tema
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim())
+  }, [tema])
+  const balikTema = () => setTheme(tema === 'dark' ? 'light' : 'dark')
+  const toggleSamar = () => { setSamarState(!samar); store.set('samar', samar ? '0' : '1') }
+  const setRentang = (r) => { setRentangState(r); store.set('rentang', JSON.stringify(r)) }
   const setTheme = (t) => { setThemeState(t); store.set('theme', t) }
   const setAccountId = (id) => { setAccountIdState(id); store.set('account', id) }
   const changePeriod = (p) => { setPeriod(p); store.set('period', p) }
@@ -145,7 +167,7 @@ export default function App() {
     const marketCounts = { all: accountTrades.length }
     for (const t of accountTrades) marketCounts[t.market] = (marketCounts[t.market] || 0) + 1
     const allTrades = mkt === 'all' ? accountTrades : accountTrades.filter((t) => t.market === mkt)
-    const [from, to] = periodRange(period)
+    const [from, to] = periodRange(period, ...rentang)
     const inRange = (iso) => { const ts = +new Date(iso); return (!from || ts >= from) && (!to || ts < to) }
     const trades = allTrades.filter((t) => inRange(t.close_time))
     // tag dihitung per akun (pola martingale/revenge hanya bermakna di dalam satu akun)
@@ -161,9 +183,9 @@ export default function App() {
       positions: data.positions.filter(inScope), runs: data.runs.filter(inScope),
       periodCashflows: cashflows.filter((c) => inRange(c.time)), period, market: mkt, setMarket, marketCounts, range: [from, to],
       s: summarize(trades), pm: periodMetrics(curve, from, to), tags, accountId: account.id,
-      dna: traderDNA(trades, tags),
+      dna: traderDNA(trades, tags), sltp: data.sltp,
     }
-  }, [data, accounts, selected, period, mkt]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [data, accounts, selected, period, mkt, rentang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (route.startsWith('p/')) {
     const token = route.slice(2)
@@ -188,14 +210,14 @@ export default function App() {
   const accValue = selected ? selected.id : accounts?.length > 1 ? 'all' : accounts?.[0]?.id
   const pakaiPeriode = cur[4], pakaiPasar = cur[4] || route === 'kalender'
   const pasarOptions = MARKETS.map(([id, l]) => [id, `${id === 'all' ? 'Semua pasar' : l}${ctx ? ` (${ctx.marketCounts[id] || 0})` : ''}`])
-  const navBtn = (on) => `group relative w-full flex items-center gap-3 rounded-lg text-[14.5px] h-10 ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'nav-on font-semibold' : 'text-muted hover:text-ink hover:bg-raised/60'}`
+  const navBtn = (on) => `group relative w-full flex items-center gap-3 rounded-lg text-[14px] h-9 ${collapsed ? 'justify-center' : 'px-3'} ${on ? 'nav-on font-semibold' : 'text-muted hover:text-ink hover:bg-raised/60'}`
   const Tip = ({ children }) => collapsed ? <span className="pointer-events-none absolute left-full ml-2 px-2 py-1 rounded-md bg-raised border border-line text-[12.5px] text-ink whitespace-nowrap opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 z-50">{children}</span> : null
 
   return (
-    <div className={`geser min-h-dvh ${collapsed ? 'md:pl-[68px]' : 'md:pl-[212px]'}`}>
+    <div className={`geser min-h-dvh ${collapsed ? 'md:pl-[60px]' : 'md:pl-[196px]'}`}>
       {/* Menu samping (layar lebar) */}
-      <aside className={`no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-bg py-4 ${collapsed ? 'w-[68px] px-3' : 'w-[212px] px-3'}`}>
-        <div className={`flex items-center mb-6 h-10 ${collapsed ? 'justify-center' : 'gap-2.5 px-1.5'}`}>
+      <aside className={`no-print hidden md:flex fixed inset-y-0 left-0 z-40 flex-col border-r border-line bg-bg py-3 ${collapsed ? 'w-[60px] px-2' : 'w-[196px] px-3'}`}>
+        <div className={`flex items-center mb-3 h-9 ${collapsed ? 'justify-center' : 'gap-2.5 px-1.5'}`}>
           <img src="icon.svg" className="w-8 h-8 rounded-lg" alt="" />
           {!collapsed && <div className="min-w-0"><div className="font-bold leading-tight text-[16px]" style={{ fontStretch: '110%' }}>Jurnal</div>{demo && <div className="text-[12px] text-warn">Data contoh</div>}</div>}
         </div>
@@ -213,6 +235,7 @@ export default function App() {
               <span className="text-faint block mt-0.5">Otomatis tiap 15 menit</span>
             </div>
           )}
+          {!collapsed && <div className="px-1 pb-2"><div className="seg w-full [&>button]:flex-1 [&>button]:!px-1" role="group" aria-label="Tema">{TEMA.map(([id, l]) => <button key={id} data-on={theme === id} aria-pressed={theme === id} onClick={() => setTheme(id)}>{l}</button>)}</div></div>}
           <button onClick={() => go('akun')} aria-current={route === 'akun' ? 'page' : undefined} className={navBtn(route === 'akun')}><Icon d={I.user} className="w-5 h-5 shrink-0" />{!collapsed && 'Akun'}<Tip>Akun dan pengaturan</Tip></button>
           <button onClick={() => setCollapsed(!collapsed)} className={navBtn(false)} aria-label={collapsed ? 'Lebarkan menu' : 'Ciutkan menu'}><Icon d={I.collapse} className={`w-5 h-5 shrink-0 ${collapsed ? 'rotate-180' : ''}`} />{!collapsed && 'Ciutkan'}</button>
         </div>
@@ -220,14 +243,17 @@ export default function App() {
 
       {/* Bilah atas (layar lebar): judul, lalu satu baris penyaring untuk seluruh halaman */}
       <div className="no-print hidden md:block sticky top-0 z-30 bg-bg border-b border-line">
-        <div className="max-w-[1440px] mx-auto px-6 h-16 flex items-center gap-2.5">
-          <h1 className="text-[19px] font-bold mr-auto" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
+        <div className="max-w-[1760px] mx-auto px-5 h-[52px] flex items-center gap-2">
+          <h1 className="text-[17px] font-bold mr-auto" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
           {pakaiPasar && <div className="seg hidden lg:inline-flex" role="group" aria-label="Pasar">{MARKETS.map(([id, l]) => <button key={id} data-on={mkt === id} disabled={id !== 'all' && ctx && !ctx.marketCounts[id]} onClick={() => setMarket(id)}>{id === 'all' ? 'Semua' : l}</button>)}</div>}
           {pakaiPasar && <Pilih className="lg:hidden" label="Pasar" value={mkt} onChange={setMarket} options={pasarOptions} />}
           {pakaiPeriode && <Pilih label="Periode" value={period} onChange={changePeriod} options={PERIODE} />}
+          {pakaiPeriode && period === 'custom' && <Tanggal v={rentang} onChange={setRentang} />}
           {accounts?.length > 1 && <Pilih className="max-w-[210px]" label="Akun" value={accValue} onChange={setAccountId} options={accOptions} />}
-          <button onClick={() => setPalette(true)} className="chip h-[38px] !px-2.5 flex items-center gap-2" aria-label="Cari trade atau halaman" title="Cari (Ctrl K)"><Icon d={I.search} className="w-[18px] h-[18px]" /><span className="hidden xl:inline text-[12.5px]">Ctrl K</span></button>
-          {!demo && account && <button onClick={reload} className="chip h-[38px] !px-2.5" aria-label="Muat ulang" title={`Sinkron terakhir ${ago(account.last_sync_at)}`}><Icon d={I.refresh} className={`w-[18px] h-[18px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
+          <button onClick={toggleSamar} aria-pressed={samar} className="chip h-[34px] !px-2" aria-label={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'} title={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'}><Icon d={samar ? I.eyeoff : I.eye} className="w-[18px] h-[18px]" /></button>
+          <button onClick={balikTema} className="chip h-[34px] !px-2" aria-label={tema === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'} title={tema === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'}><Icon d={tema === 'dark' ? I.sun : I.moon} className="w-[18px] h-[18px]" /></button>
+          <button onClick={() => setPalette(true)} className="chip h-[34px] !px-2 flex items-center gap-2" aria-label="Cari trade atau halaman" title="Cari (Ctrl K)"><Icon d={I.search} className="w-[18px] h-[18px]" /><span className="hidden xl:inline text-[12.5px]">Ctrl K</span></button>
+          {!demo && account && <button onClick={reload} className="chip h-[34px] !px-2" aria-label="Muat ulang" title={`Sinkron terakhir ${ago(account.last_sync_at)}`}><Icon d={I.refresh} className={`w-[18px] h-[18px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
         </div>
       </div>
 
@@ -235,11 +261,13 @@ export default function App() {
       <div className="no-print px-4 safe-t md:hidden flex items-center justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[22px] font-bold leading-tight" style={{ fontStretch: '108%' }}>{cur[1]}</h1>
-          {account && <div className="text-[13px] text-muted flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full shrink-0 ${syncTone(account.last_sync_at)}`} />Sinkron {ago(account.last_sync_at)}{demo && ', data contoh'}</div>}
+          {account && <div className="text-[12.5px] text-muted flex items-center gap-1.5 whitespace-nowrap"><span className={`w-2 h-2 rounded-full shrink-0 ${syncTone(account.last_sync_at)}`} />{demo ? 'Data contoh' : ago(account.last_sync_at)}</div>}
         </div>
-        <div className="flex items-center gap-1 shrink-0">
-          <button onClick={() => setPalette(true)} className="w-11 h-11 rounded-lg text-muted active:bg-raised grid place-items-center" aria-label="Cari"><Icon d={I.search} className="w-[22px] h-[22px]" /></button>
-          {!demo && account && <button onClick={reload} className="w-11 h-11 rounded-lg active:bg-raised text-muted grid place-items-center" aria-label="Muat ulang"><Icon d={I.refresh} className={`w-[22px] h-[22px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
+        <div className="flex items-center shrink-0">
+          <button onClick={toggleSamar} aria-pressed={samar} className="w-10 h-11 rounded-lg text-muted active:bg-raised grid place-items-center" aria-label={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'}><Icon d={samar ? I.eyeoff : I.eye} className="w-[21px] h-[21px]" /></button>
+          <button onClick={balikTema} className="w-10 h-11 rounded-lg text-muted active:bg-raised grid place-items-center" aria-label={tema === 'dark' ? 'Pakai tema terang' : 'Pakai tema gelap'}><Icon d={tema === 'dark' ? I.sun : I.moon} className="w-[21px] h-[21px]" /></button>
+          <button onClick={() => setPalette(true)} className="w-10 h-11 rounded-lg text-muted active:bg-raised grid place-items-center" aria-label="Cari"><Icon d={I.search} className="w-[22px] h-[22px]" /></button>
+          {!demo && account && <button onClick={reload} className="w-10 h-11 rounded-lg active:bg-raised text-muted grid place-items-center" aria-label="Muat ulang"><Icon d={I.refresh} className={`w-[22px] h-[22px] ${refreshing ? 'animate-spin' : ''}`} /></button>}
           <button onClick={() => go('akun')} className={`w-9 h-9 rounded-lg grid place-items-center text-[14px] font-semibold border ${route === 'akun' ? 'border-accent text-ink' : 'border-line text-muted'}`} aria-label="Akun dan pengaturan">{initial}</button>
         </div>
       </div>
@@ -258,14 +286,16 @@ export default function App() {
         </nav>
       </header>
       {pakaiPasar && (
-        <div className="no-print md:hidden grid grid-flow-col auto-cols-fr gap-2 px-4 pt-3">
+        <div className="no-print md:hidden grid grid-flow-col auto-cols-fr gap-2 px-3 pt-2.5">
           {pakaiPeriode && <Pilih className="flex-1" label="Periode" value={period} onChange={changePeriod} options={PERIODE} />}
           <Pilih className="flex-1" label="Pasar" value={mkt} onChange={setMarket} options={MARKETS.map(([id, l]) => [id, id === 'all' ? 'Semua pasar' : l])} />
           {accounts?.length > 1 && <Pilih className="flex-1" label="Akun" value={accValue} onChange={setAccountId} options={accOptions.map(([id, l]) => [id, id === 'all' ? 'Semua akun' : l])} />}
         </div>
       )}
 
-      <main key={route} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={`max-w-[1440px] mx-auto px-4 md:px-6 pt-4 md:pt-6 pb-24 ${slideDir === 'none' ? '' : `page-in-${slideDir}`}`}>
+      {pakaiPeriode && period === 'custom' && <div className="no-print md:hidden flex gap-2 px-3 pt-2 [&>*]:flex-1"><Tanggal v={rentang} onChange={setRentang} /></div>}
+
+      <main key={`${route}${samar}`} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} className={`max-w-[1760px] mx-auto px-3 md:px-5 pt-3 md:pt-4 pb-20 ${slideDir === 'none' ? '' : `page-in-${slideDir}`}`}>
         {err && <div className="card p-4 mb-4 text-sm text-down">Data tidak bisa dimuat ({err}). Periksa koneksi lalu <button className="underline" onClick={() => load()}>muat ulang</button>.</div>}
         {accounts && accounts.length === 0 ? (
           <div className="card"><Empty title="Belum ada akun tersambung">Jalankan sync (lihat panduan). Setelah sync pertama selesai, akun dan riwayat trade muncul di sini otomatis.</Empty>
@@ -290,7 +320,7 @@ export default function App() {
 
       {detail && ctx && (
         <TradeDetail
-          t={detail.t} cur="USD" accountId={demo ? null : detail.t.account_id} tags={ctx.tags.get(detail.t.position_id)}
+          t={detail.t} cur="USD" accountId={demo ? null : detail.t.account_id} tags={ctx.tags.get(detail.t.position_id)} tema={tema} log={ctx.sltp.filter((l) => l.position_id === detail.t.position_id && l.account_id === detail.t.account_id)}
           onClose={() => setDetail(null)}
           onPrev={di > 0 ? () => setDetail({ ...detail, t: detail.list[di - 1] }) : null}
           onNext={di >= 0 && di < detail.list.length - 1 ? () => setDetail({ ...detail, t: detail.list[di + 1] }) : null}

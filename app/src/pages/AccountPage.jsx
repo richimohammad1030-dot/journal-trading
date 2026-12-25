@@ -79,7 +79,7 @@ export default function AccountPage({ ctx }) {
           </div>
         </Card>
         <Card title="Tampilan">
-          <Chips value={theme} onChange={setTheme} options={[['dark', 'Gelap'], ['light', 'Terang']]} />
+          <Chips value={theme} onChange={setTheme} options={[['dark', 'Gelap'], ['light', 'Terang'], ['system', 'Ikuti perangkat']]} />
           <p className="text-[12.5px] text-muted mt-3">Pasang di HP: buka alamat aplikasi di Chrome (Android) atau Safari (iPhone), lalu pilih <b>Tambahkan ke Layar Utama</b>.</p>
         </Card>
         <Card title="Riwayat sinkron">

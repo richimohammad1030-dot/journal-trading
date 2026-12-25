@@ -45,7 +45,20 @@ button:not(:disabled), select, summary { cursor: pointer; }
 .num { font-variant-numeric: tabular-nums; }
 .angka { font-variant-numeric: tabular-nums; font-stretch: 116%; font-weight: 640; letter-spacing: -0.025em; line-height: .95; }
 .tabel { font-stretch: 94%; }
-.judul { font-size: 15px; font-weight: 640; font-stretch: 104%; line-height: 1.25; }
+.judul { font-size: 14px; font-weight: 640; font-stretch: 104%; line-height: 1.25; }
+/* Tabel padat */
+.padat { width: 100%; font-size: 12.5px; font-stretch: 92%; font-variant-numeric: tabular-nums; border-collapse: collapse; }
+.padat th { font-weight: 420; color: var(--faint); font-size: 12px; text-align: left; padding: 6px 7px; white-space: nowrap; border-bottom: 1px solid var(--line); }
+.padat td { padding: 5px 7px; white-space: nowrap; border-bottom: 1px solid color-mix(in oklab, var(--line) 65%, transparent); }
+.padat tr:last-child > td { border-bottom: 0; }
+.padat th:first-child, .padat td:first-child { padding-left: 14px; }
+.padat th:last-child, .padat td:last-child { padding-right: 14px; }
+.padat .r { text-align: right; }
+.padat tbody tr.klik { cursor: pointer; }
+.padat tbody tr.klik:hover { background: color-mix(in oklab, var(--raised) 60%, transparent); }
+.padat th button { color: inherit; font: inherit; }
+.padat th button:hover { color: var(--ink); }
+.padat .lekat { position: sticky; left: 0; background: var(--surface); z-index: 1; }
 
 /* Panel: bidang datar bergaris tipis, tanpa bayangan */
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
@@ -57,7 +70,7 @@ button:not(:disabled), select, summary { cursor: pointer; }
 
 /* Pilihan tunggal (segmented) */
 .seg { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
-.seg > button { padding: 6px 12px; border-radius: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; transition: color .12s; }
+.seg > button { padding: 5px 10px; border-radius: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; transition: color .12s; }
 .seg > button:hover { color: var(--ink); }
 .seg > button[data-on="true"] { background: var(--raised); color: var(--ink); font-weight: 620; }
 .seg > button:disabled { opacity: .4; cursor: default; }
@@ -65,11 +78,12 @@ button:not(:disabled), select, summary { cursor: pointer; }
 /* Kotak pilih gaya ringkas */
 .pilih {
   appearance: none; background-color: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--ink);
-  height: 38px; padding: 0 26px 0 10px; font-size: 13px; font-weight: 540; font-stretch: 92%; min-width: 0; text-overflow: ellipsis;
+  height: 34px; padding: 0 26px 0 10px; font-size: 13px; font-weight: 540; font-stretch: 92%; min-width: 0; text-overflow: ellipsis;
   background-image: linear-gradient(45deg, transparent 50%, var(--faint) 50%), linear-gradient(135deg, var(--faint) 50%, transparent 50%);
-  background-position: calc(100% - 14px) 16px, calc(100% - 9px) 16px; background-size: 5px 5px; background-repeat: no-repeat;
+  background-position: calc(100% - 14px) 14px, calc(100% - 9px) 14px; background-size: 5px 5px; background-repeat: no-repeat;
 }
 .pilih:hover { border-color: var(--faint); }
+input.pilih { background-image: none; padding-right: 10px; }
 .pilih option { background: var(--surface); color: var(--ink); }
 
 .nav-on { background: var(--raised); color: var(--ink); }

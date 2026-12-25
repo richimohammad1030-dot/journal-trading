@@ -36,18 +36,20 @@ MT5 ──> sync-agent (Python). Utama: GitHub Actions Windows (.github/workflow
 | `sync-agent/telegram_*.py` | Rapor mingguan/bulanan ke Telegram (opsional) |
 | `sync-agent/install_task.ps1` | Mendaftarkan Task Scheduler |
 | `app/src/App.jsx` | Shell, auth, hash routing. **Semua akun dimuat sekaligus (`loadAllData`) dan dikonversi ke USD** (USC÷100, USDT=1; `usdRate` di data.js). Default tampilan = gabungan semua akun (`accountId='all'`). Layar lebar: menu samping hanya untuk halaman; pasar, periode, dan akun ada di SATU baris bilah atas. HP: tab atas + swipe (dock melayang sengaja dihapus) dan satu baris tiga kotak pilih |
-| `app/src/pages/Overview.jsx` | Ringkasan: satu angka hasil + kalimat penjelas, tabel akun (ketuk = saring), pita 6 angka, rekaman trading, kalender, trade terakhir, DNA, hasil per pasar/sesi/pair |
-| `app/src/components/` | `Rekaman.jsx` (garis kumulatif + batang harian, satu sumbu waktu, tanpa setoran), `TradeTable.jsx` (tabel di layar lebar, `TradeRow` di HP), `GroupBars.jsx` (batang dua arah), `Calendar.jsx` (`ringkas` untuk ringkasan), `CommandPalette.jsx` (Ctrl/⌘+K), `icons.jsx` |
+| `app/src/pages/Overview.jsx` | Ringkasan padat: 12 angka utama (dengan pembanding periode sebelumnya), tabel akun, posisi terbuka, rekaman, rincian untung/rugi, kalender + trade hari terpilih, 14 trade terakhir, DNA, dan 9 tabel hasil per kelompok |
+| `app/src/components/` | `Rekaman.jsx` (garis kumulatif + batang harian, satu sumbu waktu, tanpa setoran), `TradeTable.jsx` (daftar `KOLOM` + susunan `SET`; tambah kolom baru di sana), `TradeRow` untuk HP, `GroupBars.jsx` (tabel kelompok + batang dua arah), `Calendar.jsx` (`ringkas` untuk ringkasan), `CommandPalette.jsx` (Ctrl/⌘+K), `icons.jsx` |
 | `app/src/lib/markets.js` | Klasifikasi simbol → `gold` (XAU), `forex`, `crypto`, selain itu `other` (hanya ikut di "Semua"). Richi hanya mau 3 pasar ini; indeks sengaja tidak ada |
 | `app/src/pages/` | Ringkasan, Kalender, Trade, Analitik, Rapor, Akun, Login, SetPassword, PublicProfile (`#/p/<token>`) |
-| `app/src/lib/` | `data.js` (query Supabase), `stats.js`, `dna.js`, `sim.js`, `reports.js`, `bars.js`, `format.js` |
+| `app/src/lib/` | `data.js` (query Supabase), `stats.js`, `dna.js`, `sim.js`, `reports.js`, `bars.js`, `csv.js` (unduh CSV), `format.js` (`setSamar` = sembunyikan nominal) |
 
 Stack app: React 19, Vite 8, Tailwind v4, vite-plugin-pwa, recharts, lightweight-charts v5 (lazy, `localization.locale='en-US'`). Tema memakai CSS variables + `data-theme`. PWA memperbarui diri: `main.jsx` memeriksa versi baru saat dibuka, tiap 30 menit, dan saat aplikasi dibuka lagi, lalu memuat ulang.
 
 ### Aturan tampilan (desain ulang 23 Des 2026)
 - Huruf: hanya Archivo (sumbu lebar: melebar `.angka` untuk angka utama, merapat `.tabel` untuk tabel). Minimum 11,5 px.
 - Hijau toska `--up` dan merah bata `--down` HANYA untuk untung/rugi dan status; biru `--accent` untuk navigasi, pilihan, dan garis kumulatif. Pasangan warna sudah lolos uji buta warna di tema gelap dan terang; arah selalu ditandai juga dengan +/− dan posisi terhadap garis nol.
-- Richi tidak suka tampilan norak (26 Des 2026): angka utama dan pita angka berwarna netral; warna untung/rugi hanya di daftar, kalender (tipis), dan grafik.
+- Richi tidak suka tampilan norak, TETAPI juga tidak mau informasi dikurangi atau tampilan longgar (26 Des 2026). Jadi: padat dan lengkap, tenang di warna. Jangan menghapus angka, kolom, atau panel tanpa persetujuannya.
+- Warna untung/rugi dipakai di angka hasil, daftar, kalender, dan grafik; angka lain netral, kuning `--warn` untuk hal yang perlu perhatian (tanpa SL, catatan pelanggaran).
+- Tema: Gelap, Terang, Otomatis (ikut perangkat). Pilihan di menu samping, tombol cepat di bilah atas dan kepala HP, juga halaman Akun. Setiap perubahan warna wajib dicek di dua tema.
 - Panel datar bergaris tipis, tanpa bayangan, gradien, cahaya, atau animasi masuk. Gerak hanya untuk pindah tab dan membuka lembar.
 - Arah Buy/Sell ditulis netral (bukan hijau/merah) supaya tidak tertukar dengan untung/rugi.
 

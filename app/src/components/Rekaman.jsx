@@ -15,7 +15,7 @@ function ticksOf(lo, hi, n = 4) {
   return out
 }
 
-export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) {
+export default function Rekaman({ trades, curve, range, cur, filtered, onDay, tinggi = [212, 72] }) {
   const box = useRef(null)
   const [w, setW] = useState(0)
   const [mode, setMode] = useState('hasil')
@@ -49,7 +49,7 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
     let acc = 0
     for (const x of bars) x.cum = (acc += x.pnl)
     // garis: satu titik per batang untuk hasil; seluruh kurva untuk saldo dan drawdown
-    const inR = curve.filter((p) => !range[0] || p.ts >= range[0])
+    const inR = curve.filter((p) => (!range[0] || p.ts >= range[0]) && (!range[1] || p.ts < range[1]))
     let peak = 0
     const seq = inR.map((p) => { peak = Math.max(peak, p.idx); p = { ...p, dd: p.idx / peak - 1 }; return p })
     const at = (ms) => { const lim = ms + lebar * DAY - 7 * 3600e3; let r = null; for (const p of seq) { if (p.ts < lim) r = p; else break } return r }
@@ -59,7 +59,7 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
 
   if (!d) return null
   const hp = w < 560
-  const L = 8, R = hp ? 46 : 58, T = 14, H1 = hp ? 176 : 250, GAP = 24, H2 = hp ? 76 : 96, B = 24
+  const L = 8, R = hp ? 46 : 58, T = 14, H1 = hp ? 150 : tinggi[0], GAP = 18, H2 = hp ? 60 : tinggi[1], B = 24
   const H = T + H1 + GAP + H2 + B
   const iw = Math.max(10, w - L - R), dw = iw / d.n
   const x = (i) => L + (i + 0.5) * dw
@@ -94,8 +94,8 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
   const tgl = (b) => (d.lebar === 1 ? fmtDate(new Date(b.from).toISOString(), { weekday: 'long', month: 'long' }) : `Pekan ${fmtDate(new Date(b.from).toISOString())}`)
 
   return (
-    <section className="card p-4 md:p-5">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-3">
+    <section className="card p-3 md:p-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-2">
         <h2 className="judul mr-auto">Rekaman trading</h2>
         {!filtered && <div className="seg">{MODES.map(([id, l]) => <button key={id} data-on={m === id} onClick={() => setMode(id)}>{l}</button>)}</div>}
       </div>
@@ -136,7 +136,7 @@ export default function Rekaman({ trades, curve, range, cur, filtered, onDay }) 
           </div>
         )}
       </div>
-      <p className="text-[12.5px] text-muted mt-2">
+      <p className="text-[12px] text-faint mt-1">
         {d.lebar === 1 ? 'Hari' : 'Pekan'} terbaik {tgl(best)} <span className="num text-up">{money(best.pnl, cur, { sign: true })}</span>
         {worst.pnl < 0 && <>, terburuk {tgl(worst)} <span className="num text-down">{money(worst.pnl, cur, { sign: true })}</span></>}.
         {m === 'hasil' ? ' Setoran dan penarikan tidak dihitung.' : m === 'saldo' ? ' Lonjakan saldo bisa berasal dari setoran atau penarikan.' : ' Dihitung dari puncak, tanpa pengaruh setoran.'}

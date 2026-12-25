@@ -105,7 +105,7 @@ export function breakdown(trades, keyFn, order) {
   return rows.sort((a, b) => b.net - a.net)
 }
 
-export function periodRange(id) {
+export function periodRange(id, dari, sampai) {
   // "Sekarang" dalam WIB (UTC+7, tanpa DST); tengah malam WIB = 17:00 UTC hari sebelumnya
   const wibNow = new Date(Date.now() + 7 * 3600e3)
   const midnight = (y, m, d) => +new Date(Date.UTC(y, m, d)) - 7 * 3600e3
@@ -117,13 +117,42 @@ export function periodRange(id) {
     case '30d': return [Date.now() - 30 * 864e5, null]
     case '90d': return [Date.now() - 90 * 864e5, null]
     case 'ytd': return [midnight(y, 0, 1), null]
+    case 'custom': return [dari ? +new Date(`${dari}T00:00:00+07:00`) : null, sampai ? +new Date(`${sampai}T00:00:00+07:00`) + 864e5 : null]
     default: return [null, null]
   }
 }
 export const PERIODS = [
   ['all', 'Semua'], ['today', 'Hari ini'], ['week', 'Minggu ini'], ['month', 'Bulan ini'],
-  ['30d', '30 hari'], ['90d', '90 hari'], ['ytd', 'Tahun ini'],
+  ['30d', '30 hari'], ['90d', '90 hari'], ['ytd', 'Tahun ini'], ['custom', 'Pilih tanggal'],
 ]
+
+/** Rentang sebelum periode ini dengan panjang yang sama, untuk pembanding. */
+export function previousRange([from, to]) {
+  if (!from) return null
+  const len = Math.max(864e5, (to || Date.now()) - from)
+  return [from - len, from]
+}
+
+/** Angka pelengkap untuk ringkasan: biaya, durasi, hari untung, runtun sekarang, Sharpe. */
+export function extras(trades, points = []) {
+  const avg = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null)
+  const days = [...dailyMap(trades).values()]
+  let run = 0
+  for (const t of [...trades].reverse()) { const o = outcome(t); if (o === 'be') break; if (run === 0) run = o === 'win' ? 1 : -1; else if ((run > 0) === (o === 'win')) run += Math.sign(run); else break }
+  const byDay = new Map()
+  for (const p of points) byDay.set(dayKey(p.t), p.idx)
+  const v = [...byDay.values()], r = v.slice(1).map((x, i) => x / v[i] - 1), m = avg(r)
+  const sd = r.length >= 20 ? Math.sqrt(r.reduce((x, y) => x + (y - m) ** 2, 0) / (r.length - 1)) : 0
+  const span = trades.length ? (new Date(trades.at(-1).close_time) - new Date(trades[0].close_time)) / (7 * 864e5) : 0
+  return {
+    fees: trades.reduce((x, t) => x + +(t.commission || 0) + +(t.swap || 0) + +(t.fee || 0), 0),
+    durWin: avg(trades.filter((t) => t.net_pnl > 0.005).map((t) => t.duration_sec)), durLoss: avg(trades.filter((t) => t.net_pnl < -0.005).map((t) => t.duration_sec)),
+    days: days.length, greenDays: days.filter((d) => d.pnl > 0.005).length, redDays: days.filter((d) => d.pnl < -0.005).length, perDay: avg(days.map((d) => d.pnl)),
+    perWeek: trades.length / Math.max(1, span), run, noSl: trades.filter((t) => !t.sl).length,
+    sharpe: sd > 0 ? (m / sd) * Math.sqrt(252) : null, ddNow: points.at(-1)?.ddRel ?? null,
+    avgEff: avg(trades.filter((t) => t.net_pnl > 0 && t.exit_efficiency != null).map((t) => Math.min(1, +t.exit_efficiency))),
+  }
+}
 
 /** Tag otomatis berbasis aturan. Mengembalikan Map position_id -> [tag]. */
 export const TAGS = {

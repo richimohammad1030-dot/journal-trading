@@ -55,8 +55,8 @@ function Excursion({ t, cur }) {
   const effTone = eff == null ? 'text-muted' : eff >= 0.6 ? 'text-up' : eff >= 0.3 ? 'text-ink' : 'text-warn'
   const unit = (p, a, r) => [p != null && fmtU(p), a != null && money(a, cur), r != null && `${num(r, 2)}R`].filter(Boolean).join(' · ')
   return (
-    <div className="card p-4">
-      <div className="flex items-baseline justify-between mb-4">
+    <div className="card p-3.5">
+      <div className="flex items-baseline justify-between mb-3">
         <span className="text-[12.5px] text-muted font-medium">Pergerakan selama posisi terbuka</span>
         {eff != null ? <span className={`text-[12px] ${effTone}`}>Efisiensi exit <b className="num">{pct(Math.min(eff, 1), 0)}</b></span> : t.net_pnl < 0 && mfe > 0 ? <span className="text-[12px] text-warn">Sempat untung <b className="num">{fmtU(mfe)}</b></span> : null}
       </div>
@@ -118,25 +118,30 @@ function Levels({ t }) {
   )
 }
 
-export default function TradeDetail({ t, cur, tags = [], accountId, onClose, onPrev, onNext }) {
+export default function TradeDetail({ t, cur, tags = [], accountId, tema, log = [], onClose, onPrev, onNext }) {
   if (!t) return null
   const gross = +t.profit
-  const rows = [
-    ['Entry', `${dp(t.open_price)}`, fmtDateTime(t.open_time)],
-    ['Exit', `${dp(t.close_price)}`, fmtDateTime(t.close_time)],
-    ['Durasi', duration(t.duration_sec)],
-    ['Sesi', session(t.open_time)],
-    ['Tren saat entry', t.trend_ctx ? `${TREND[t.trend_ctx]}${t.ctx_tf ? ` (${t.ctx_tf})` : ''}` : '–'],
-    ['Lot', num(t.volume, 2)],
-    ['Pips', t.pips != null ? `${t.pips > 0 ? '+' : ''}${num(t.pips, 1)}` : '–'],
-    ['Stop loss', t.sl ? dp(t.sl) : 'Tidak dipasang'],
-    ['Take profit', t.tp ? dp(t.tp) : '–'],
-    ['Risiko', t.risk_amount ? money(t.risk_amount, cur) : '–', t.risk_amount && t.balance_before ? `${pct(t.risk_amount / t.balance_before, 2)} dari balance` : null],
-    ['R-multiple', t.r_multiple != null ? `${t.r_multiple > 0 ? '+' : ''}${num(t.r_multiple, 2)}R` : '–'],
-    ['Profit kotor', money(gross, cur, { sign: true })],
-    ['Komisi + swap', money(+t.commission + +t.swap + +(t.fee || 0), cur, { sign: true })],
-    ['Partial close', t.partial_closes ? `${t.partial_closes}×` : 'Tidak'],
-    ['Tiket posisi', `#${t.position_id}`, t.magic ? `Magic ${t.magic}` : null],
+  const jarak = (v) => Math.abs(+v - +t.open_price), rencana = t.sl && t.tp && jarak(t.sl) > 0 ? jarak(t.tp) / jarak(t.sl) : null
+  const persen = ((t.direction === 'buy' ? 1 : -1) * (+t.close_price - +t.open_price)) / (+t.open_price || 1)
+  const tanda = (v, d) => `${v > 0 ? '+' : ''}${num(v, d)}`
+  const grup = [
+    ['Eksekusi', [
+      ['Masuk', dp(t.open_price), fmtDateTime(t.open_time)], ['Keluar', dp(t.close_price), fmtDateTime(t.close_time)],
+      ['Lama posisi', duration(t.duration_sec)], ['Lot', num(t.volume, 2)],
+      ['Gerak harga', t.pips != null ? `${tanda(t.pips, 1)} pip` : pct(persen, 2, true), t.pips != null ? pct(persen, 2, true) : null], ['Sesi buka', session(t.open_time)],
+      ['Tren saat masuk', t.trend_ctx ? TREND[t.trend_ctx] : '–', t.ctx_tf ? `EMA50 di ${t.ctx_tf}` : null], ['Tutup sebagian', t.partial_closes ? `${t.partial_closes} kali` : 'Tidak'],
+    ]],
+    ['Rencana dan risiko', [
+      ['Stop loss', t.sl ? dp(t.sl) : 'Tidak dipasang'], ['Take profit', t.tp ? dp(t.tp) : 'Tidak dipasang'],
+      ['Risiko', t.risk_amount ? money(t.risk_amount, cur) : '–', t.risk_amount && t.balance_before ? `${pct(t.risk_amount / t.balance_before, 2)} dari saldo` : null], ['Target per risiko', rencana ? `${num(rencana, 2)} : 1` : '–'],
+      ['Hasil per risiko', t.r_multiple != null ? `${tanda(t.r_multiple, 2)}R` : '–'], ['Efisiensi exit', t.net_pnl > 0 && t.exit_efficiency != null ? pct(Math.min(1, +t.exit_efficiency), 0) : '–'],
+    ]],
+    ['Hasil dan biaya', [
+      ['Hasil kotor', money(gross, cur, { sign: true })], ['Komisi', money(+(t.commission || 0) + +(t.fee || 0), cur, { sign: true })],
+      ['Swap atau funding', money(+(t.swap || 0), cur, { sign: true })], ['Hasil bersih', money(+t.net_pnl, cur, { sign: true }), t.balance_before ? `${pct(t.net_pnl / t.balance_before, 2, true)} dari saldo` : null],
+      ['Saldo sebelum', t.balance_before != null ? money(t.balance_before, cur) : '–'], ['Saldo sesudah', t.balance_before != null ? money(+t.balance_before + +t.net_pnl, cur) : '–'],
+    ]],
+    ['Identitas', [['Tiket posisi', String(t.position_id)], ['Magic', t.magic ? String(t.magic) : '–'], ...(t.comment ? [['Komentar order', t.comment]] : [])]],
   ]
   return (
     <Sheet open onClose={onClose} title={`${t.symbol}, ${t.direction === 'buy' ? 'Buy' : 'Sell'}`}>
@@ -157,20 +162,30 @@ export default function TradeDetail({ t, cur, tags = [], accountId, onClose, onP
         {tags.map((k) => <Badge key={k} tone={TAGS[k].tone}>{TAGS[k].label}</Badge>)}
       </div>
       <div className="space-y-3">
-        <ChartBlock t={t} accountId={accountId} />
+        <ChartBlock key={tema} t={t} accountId={accountId} />
         <Excursion t={t} cur={cur} />
         <Levels t={t} />
       </div>
-      <div className="card mt-3 divide-y divide-line">
-        {rows.map(([k, v, sub]) => (
-          <div key={k} className="flex items-start justify-between gap-4 px-4 py-2.5">
-            <span className="text-[13px] text-muted">{k}</span>
-            <span className="text-right">
-              <span className="num text-[13px]">{v}</span>
-              {sub && <span className="block text-[12px] text-faint">{sub}</span>}
-            </span>
-          </div>
+      <div className="card mt-3 px-4 pb-2">
+        {grup.map(([judul, rows]) => (
+          <section key={judul} className="pt-3">
+            <h3 className="judul mb-1">{judul}</h3>
+            <dl className="grid grid-cols-2 gap-x-6">
+              {rows.map(([k, v, sub]) => (
+                <div key={k} className="border-t border-line/70 py-1.5 min-w-0">
+                  <dt className="text-[12px] text-muted">{k}</dt>
+                  <dd className="num text-[13.5px] font-medium break-words">{v}{sub && <span className="font-normal text-[12px] text-faint"> {sub}</span>}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
         ))}
+        {log.length > 1 && (
+          <section className="pt-3">
+            <h3 className="judul mb-1">Perubahan SL dan TP</h3>
+            {log.map((l, i) => <div key={i} className="flex justify-between gap-3 border-t border-line/70 py-1.5 text-[13px] num"><span className="text-muted">{fmtDateTime(l.seen_at)}</span><span>SL {l.sl ? dp(+l.sl) : 'kosong'}, TP {l.tp ? dp(+l.tp) : 'kosong'}</span></div>)}
+          </section>
+        )}
       </div>
     </Sheet>
   )
